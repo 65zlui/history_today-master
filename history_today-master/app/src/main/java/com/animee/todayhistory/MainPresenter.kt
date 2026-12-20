@@ -66,7 +66,7 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
     }
 
     companion object {
-        private const val HISTORY_KEY = "c53a9df1c3c9fe91a73bafea02234b18"
-        private const val LAOHUANGLI_KEY = "530ccafe6316f9854db36e58a3b81c2a"
+        internal const val HISTORY_KEY = "c53a9df1c3c9fe91a73bafea02234b18"
+        internal const val LAOHUANGLI_KEY = "530ccafe6316f9854db36e58a3b81c2a"
     }
 }

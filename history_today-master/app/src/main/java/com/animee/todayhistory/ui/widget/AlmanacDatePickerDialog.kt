@@ -1,0 +1,223 @@
+package com.animee.todayhistory.ui.widget
+
+import android.app.Dialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.view.Window
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.animee.todayhistory.R
+import com.animee.todayhistory.util.CalendarGridHelper
+import java.util.Calendar
+
+/**
+ * 传统黄历风格的自定义月历网格日期选择弹窗
+ * @param initialYear 初始年份
+ * @param initialMonth 初始月份（1..12）
+ * @param initialDay 初始日期（1..31）
+ * @param onDateSelected 确认回调，monthZeroBased 为 0..11（与 DatePickerDialog / MainModel.UpdateTime 保持一致）
+ */
+class AlmanacDatePickerDialog(
+    context: Context,
+    initialYear: Int,
+    initialMonth: Int,
+    initialDay: Int,
+    private val onDateSelected: (year: Int, monthZeroBased: Int, dayOfMonth: Int) -> Unit
+) : Dialog(context) {
+
+    private var displayYear = initialYear
+    private var displayMonth = initialMonth.coerceIn(1, 12)
+    private var selectedYear = initialYear
+    private var selectedMonth = displayMonth
+    private var selectedDay = initialDay
+
+    private val todayYear: Int
+    private val todayMonth: Int
+    private val todayDay: Int
+
+    private val yearMonthTv: TextView
+    private val selectedInfoTv: TextView
+    private val gridContainer: LinearLayout
+    private val cellViews = ArrayList<TextView>(42)
+
+    private val fireRed = ContextCompat.getColor(context, R.color.fireRed)
+    private val textPrimary = Color.parseColor("#3E2E23")
+    private val textMuted = Color.parseColor("#C2B3A3")
+
+    init {
+        val now = Calendar.getInstance()
+        todayYear = now.get(Calendar.YEAR)
+        todayMonth = now.get(Calendar.MONTH) + 1
+        todayDay = now.get(Calendar.DAY_OF_MONTH)
+
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LayoutInflater.from(context).inflate(R.layout.dialog_almanac_date_picker, null)
+        setContentView(root)
+        window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window?.setLayout(
+            (context.resources.displayMetrics.widthPixels * 0.90f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        yearMonthTv = root.findViewById(R.id.cal_tv_year_month)
+        selectedInfoTv = root.findViewById(R.id.cal_tv_selected_info)
+        gridContainer = root.findViewById(R.id.cal_grid_container)
+
+        root.findViewById<TextView>(R.id.cal_btn_prev_year).setOnClickListener {
+            displayYear = (displayYear - 1).coerceAtLeast(1900)
+            renderCalendar()
+        }
+        root.findViewById<TextView>(R.id.cal_btn_next_year).setOnClickListener {
+            displayYear = (displayYear + 1).coerceAtMost(2100)
+            renderCalendar()
+        }
+        root.findViewById<TextView>(R.id.cal_btn_prev_month).setOnClickListener {
+            shiftMonth(-1)
+        }
+        root.findViewById<TextView>(R.id.cal_btn_next_month).setOnClickListener {
+            shiftMonth(1)
+        }
+        root.findViewById<TextView>(R.id.cal_btn_today).setOnClickListener {
+            displayYear = todayYear
+            displayMonth = todayMonth
+            selectedYear = todayYear
+            selectedMonth = todayMonth
+            selectedDay = todayDay
+            renderCalendar()
+        }
+        root.findViewById<TextView>(R.id.cal_btn_cancel).setOnClickListener {
+            dismiss()
+        }
+        root.findViewById<TextView>(R.id.cal_btn_confirm).setOnClickListener {
+            onDateSelected(selectedYear, selectedMonth - 1, selectedDay)
+            dismiss()
+        }
+
+        buildGridCells()
+        renderCalendar()
+    }
+
+    private fun shiftMonth(delta: Int) {
+        val cal = Calendar.getInstance().apply {
+            clear()
+            set(displayYear, displayMonth - 1, 1)
+            add(Calendar.MONTH, delta)
+        }
+        displayYear = cal.get(Calendar.YEAR).coerceIn(1900, 2100)
+        displayMonth = cal.get(Calendar.MONTH) + 1
+        renderCalendar()
+    }
+
+    private fun buildGridCells() {
+        val cellSizePx = dpToPx(36)
+        val rowPaddingPx = dpToPx(2)
+
+        gridContainer.removeAllViews()
+        cellViews.clear()
+
+        for (row in 0 until 6) {
+            val rowLayout = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                setPadding(0, rowPaddingPx, 0, rowPaddingPx)
+            }
+            for (col in 0 until 7) {
+                val cellWrapper = FrameLayout(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val tv = TextView(context).apply {
+                    layoutParams = FrameLayout.LayoutParams(cellSizePx, cellSizePx, Gravity.CENTER)
+                    gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                }
+                cellWrapper.addView(tv)
+                rowLayout.addView(cellWrapper)
+                cellViews.add(tv)
+            }
+            gridContainer.addView(rowLayout)
+        }
+    }
+
+    private fun renderCalendar() {
+        yearMonthTv.text = "${displayYear}年${displayMonth}月"
+        selectedInfoTv.text = buildSelectedInfoText()
+
+        val cells = CalendarGridHelper.buildMonthCells(displayYear, displayMonth)
+        for (i in cells.indices) {
+            val cell = cells[i]
+            val tv = cellViews[i]
+            tv.text = cell.day.toString()
+
+            val isSelected = cell.year == selectedYear &&
+                cell.month == selectedMonth &&
+                cell.day == selectedDay
+            val isToday = cell.year == todayYear &&
+                cell.month == todayMonth &&
+                cell.day == todayDay
+
+            when {
+                isSelected -> {
+                    tv.setBackgroundResource(R.drawable.calendar_day_selected)
+                    tv.setTextColor(Color.WHITE)
+                    tv.setTypeface(null, Typeface.BOLD)
+                }
+                isToday -> {
+                    tv.setBackgroundResource(R.drawable.calendar_day_today)
+                    tv.setTextColor(fireRed)
+                    tv.setTypeface(null, Typeface.BOLD)
+                }
+                !cell.isCurrentMonth -> {
+                    tv.background = null
+                    tv.setTextColor(textMuted)
+                    tv.setTypeface(null, Typeface.NORMAL)
+                }
+                else -> {
+                    tv.background = null
+                    val isWeekend = (i % 7 == 0) || (i % 7 == 6)
+                    tv.setTextColor(if (isWeekend) fireRed else textPrimary)
+                    tv.setTypeface(null, Typeface.NORMAL)
+                }
+            }
+
+            tv.setOnClickListener {
+                selectedYear = cell.year
+                selectedMonth = cell.month
+                selectedDay = cell.day
+                if (!cell.isCurrentMonth) {
+                    displayYear = cell.year
+                    displayMonth = cell.month
+                }
+                renderCalendar()
+            }
+        }
+    }
+
+    private fun buildSelectedInfoText(): String {
+        val cal = Calendar.getInstance().apply {
+            clear()
+            set(selectedYear, selectedMonth - 1, selectedDay)
+        }
+        val weeks = arrayOf("星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六")
+        val weekStr = weeks[(cal.get(Calendar.DAY_OF_WEEK) - 1).coerceIn(0, 6)]
+        return "已选：${selectedYear}年${selectedMonth}月${selectedDay}日 $weekStr"
+    }
+
+    private fun dpToPx(dp: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            dp.toFloat(),
+            context.resources.displayMetrics
+        ).toInt()
+    }
+}

@@ -3,9 +3,27 @@
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorPrimary">@color/fireRed</item>
+        <item name="colorPrimaryDark">#8E1B1B</item>
+        <item name="colorAccent">@color/fireRed</item>
+    </style>
+
+    <!-- 传统黄历配色弹窗主题 -->
+    <style name="AlmanacDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorPrimary">@color/fireRed</item>
+        <item name="colorPrimaryDark">#8E1B1B</item>
+        <item name="colorAccent">@color/fireRed</item>
+        <item name="android:windowBackground">@color/mainBg</item>
+        <item name="android:colorBackground">@color/mainBg</item>
+        <item name="android:textColorPrimary">#3E2E23</item>
+        <item name="android:textColorSecondary">#6D5A4B</item>
+        <item name="buttonBarPositiveButtonStyle">@style/AlmanacDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AlmanacDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/AlmanacDialogButton</item>
+    </style>
+
+    <style name="AlmanacDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/fireRed</item>
     </style>
 
 </resources>

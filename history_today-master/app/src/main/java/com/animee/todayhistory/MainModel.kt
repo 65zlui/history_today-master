@@ -47,10 +47,23 @@ object MainModel {
     fun getHistoryDate(): String = currentHistoryDate
 
     fun UpdateTime(year: Int, month: Int, dayOfMonth: Int) {
-        currentLaohuangliDate = "$year-${month + 1}-$dayOfMonth"
+        this.month = month + 1
+        this.day = dayOfMonth
+        currentLaohuangliDate = String.format("%04d-%02d-%02d", year, month + 1, dayOfMonth)
         laohuangliURL = ContentURL.getLaohuangliURL(currentLaohuangliDate)
         laohuangliHoursURL = ContentURL.getLaohuangliHoursURL(currentLaohuangliDate)
         currentHistoryDate = "${month + 1}/$dayOfMonth"
         todayHistoryURL = ContentURL.getTodayHistoryURL(month + 1, dayOfMonth)
+    }
+
+    fun isSelectedDateToday(): Boolean {
+        val now = Calendar.getInstance()
+        val todayStr = String.format(
+            "%04d-%02d-%02d",
+            now.get(Calendar.YEAR),
+            now.get(Calendar.MONTH) + 1,
+            now.get(Calendar.DAY_OF_MONTH)
+        )
+        return currentLaohuangliDate == todayStr
     }
 }

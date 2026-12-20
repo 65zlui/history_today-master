@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">TodayHistory</string>
+    <string name="widget_name">今日黄历与历史</string>
 </resources>

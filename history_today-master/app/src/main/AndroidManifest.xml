@@ -5,6 +5,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 <!--    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" /> -->
 <!--    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/> -->
@@ -32,6 +33,29 @@
             android:exported="true">
 
         </activity>
+
+        <receiver
+            android:name=".widget.TodayHistoryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.animee.todayhistory.widget.ACTION_REFRESH" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_history_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".reminder.MorningBriefReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.animee.todayhistory.reminder.ACTION_SEND_BRIEF" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
