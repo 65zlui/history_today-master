@@ -23,6 +23,7 @@ import com.animee.todayhistory.reminder.MorningBriefScheduler
 import com.animee.todayhistory.ui.HistoryActivity
 import com.animee.todayhistory.ui.HistoryAdapter
 import com.animee.todayhistory.ui.HistoryDescActivity
+import com.animee.todayhistory.ui.InsightActivity
 import com.animee.todayhistory.ui.MyDayActivity
 import com.animee.todayhistory.ui.widget.AlmanacDatePickerDialog
 import com.animee.todayhistory.ui.widget.AlmanacTimePickerDialog
@@ -38,6 +39,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     private val mDatas = mutableListOf<HistoryBean.ResultBean>()
     private lateinit var adapter: HistoryAdapter
     private var historyBean: HistoryBean? = null
+    private var huangLiBean: LaoHuangliBean? = null
     private var presenter: MainPresenter? = null
 
     // Header views
@@ -141,6 +143,9 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         briefBtn.setOnClickListener { showMorningBriefDialog() }
         headerView.findViewById<TextView>(R.id.main_header_btn_my_day).setOnClickListener {
             startActivity(Intent(this, MyDayActivity::class.java))
+        }
+        headerView.findViewById<TextView>(R.id.main_header_btn_insight).setOnClickListener {
+            openInsightPage()
         }
         updateBriefButtonText()
 
@@ -309,7 +314,24 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
 
     // ===== MainContract.MainView implementations =====
 
+    private fun openInsightPage() {
+        val result = huangLiBean?.result
+        val intent = Intent(this, InsightActivity::class.java).apply {
+            putExtra(InsightActivity.EXTRA_DATE, MainModel.getLaohuangliDate())
+            putExtra(InsightActivity.EXTRA_YINLI, result?.yinli.orEmpty())
+            putExtra(InsightActivity.EXTRA_YI, result?.yi.orEmpty())
+            putExtra(InsightActivity.EXTRA_JI, result?.ji.orEmpty())
+            putExtra(InsightActivity.EXTRA_BAIJI, result?.baiji.orEmpty())
+            putExtra(InsightActivity.EXTRA_CHONGSHA, result?.chongsha.orEmpty())
+            putExtra(InsightActivity.EXTRA_JISHEN, result?.jishen.orEmpty())
+            putExtra(InsightActivity.EXTRA_XIONGSHEN, result?.xiongshen.orEmpty())
+            historyBean?.let { putExtra(InsightActivity.EXTRA_HISTORY, it) }
+        }
+        startActivity(intent)
+    }
+
     override fun getHuangLiSuccess(bean: LaoHuangliBean) {
+        huangLiBean = bean
         val resultBean = bean.result ?: return
         val yangliArr = resultBean.yangli?.split("-") ?: return
         if (yangliArr.size < 3) return

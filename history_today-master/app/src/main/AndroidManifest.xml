@@ -38,6 +38,10 @@
             android:name=".ui.MyDayActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.InsightActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.TodayHistoryWidgetProvider"
             android:exported="true"
