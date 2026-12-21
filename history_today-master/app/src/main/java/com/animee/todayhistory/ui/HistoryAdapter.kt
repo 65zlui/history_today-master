@@ -1,63 +1,76 @@
 package com.animee.todayhistory.ui
 
 import android.content.Context
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
 
+class HistoryAdapter(
+    var context: Context?,
+    var mDatas: MutableList<HistoryBean.ResultBean>,
+    private val onFavoriteToggle: ((HistoryBean.ResultBean) -> Unit)? = null
+) : BaseAdapter() {
 
-class HistoryAdapter(var context: Context?, var mDatas: MutableList<HistoryBean.ResultBean>) :
-    BaseAdapter() {
-    override fun getCount(): Int {
-        return mDatas.size
+    private var favoriteIds: Set<String> = emptySet()
+
+    fun setFavoriteIds(ids: Set<String>) {
+        favoriteIds = ids
+        notifyDataSetChanged()
     }
 
-    override fun getItem(position: Int): Any? {
-        return mDatas.get(position)
-    }
+    override fun getCount(): Int = mDatas.size
 
-    override fun getItemId(position: Int): Long {
-        return position.toLong()
-    }
+    override fun getItem(position: Int): Any = mDatas[position]
+
+    override fun getItemId(position: Int): Long = position.toLong()
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-        var convertView = convertView
-        var holder: ViewHolder? = null
+        val view: View
+        val holder: ViewHolder
         if (convertView == null) {
-            convertView = LayoutInflater.from(context).inflate(R.layout.item_main_timeline, null)
-            holder = ViewHolder(convertView!!)
-            convertView.setTag(holder)
+            view = LayoutInflater.from(context).inflate(R.layout.item_main_timeline, parent, false)
+            holder = ViewHolder(view)
+            view.tag = holder
         } else {
-            holder = convertView.getTag() as ViewHolder?
+            view = convertView
+            holder = view.tag as ViewHolder
         }
-        val resultBean = mDatas.get(position)
 
+        val resultBean = mDatas[position]
+        holder.timeLayout.visibility = View.VISIBLE
+        holder.timeTv.text = resultBean.date
+        holder.titleTv.text = resultBean.title
 
-        // 始终显示时间布局
-        holder!!.timeLayout.setVisibility(View.VISIBLE)
+        val toggleCallback = onFavoriteToggle
+        if (toggleCallback != null) {
+            val isFav = resultBean.e_id != null && favoriteIds.contains(resultBean.e_id)
+            holder.favBtn.visibility = View.VISIBLE
+            holder.favBtn.text = if (isFav) "★" else "☆"
+            val fireRed = context?.let { ContextCompat.getColor(it, R.color.fireRed) }
+                ?: Color.parseColor("#B22222")
+            holder.favBtn.setTextColor(if (isFav) fireRed else Color.parseColor("#C2A88B"))
+            holder.favBtn.setOnClickListener {
+                toggleCallback(resultBean)
+            }
+        } else {
+            holder.favBtn.visibility = View.GONE
+            holder.favBtn.setOnClickListener(null)
+        }
 
-
-        // 使用date字段显示完整日期
-        holder.timeTv.setText(resultBean.date)
-        holder.titleTv.setText(resultBean.title)
-
-        return convertView
+        return view
     }
 
-    internal inner class ViewHolder(itemView: View) {
-        var timeTv: TextView
-        var titleTv: TextView
-        var timeLayout: LinearLayout
-
-        init {
-            timeTv = itemView.findViewById<TextView?>(R.id.item_main_time)
-            titleTv = itemView.findViewById<TextView?>(R.id.item_main_title)
-            timeLayout = itemView.findViewById<LinearLayout?>(R.id.item_main_ll)
-        }
+    internal class ViewHolder(itemView: View) {
+        val timeTv: TextView = itemView.findViewById(R.id.item_main_time)
+        val titleTv: TextView = itemView.findViewById(R.id.item_main_title)
+        val timeLayout: LinearLayout = itemView.findViewById(R.id.item_main_ll)
+        val favBtn: TextView = itemView.findViewById(R.id.item_main_fav_btn)
     }
 }

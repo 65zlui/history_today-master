@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -25,9 +26,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
+import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.bean.HistoryDescBean
+import com.animee.todayhistory.data.FavoritesStore
 import com.animee.todayhistory.util.ArticleTextFormatter
 import com.squareup.picasso.Picasso
+import kotlin.math.abs
 
 class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDescContact.View {
 
@@ -55,8 +59,10 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
     private lateinit var thumbScroll: HorizontalScrollView
     private lateinit var thumbContainer: LinearLayout
 
+    private lateinit var favBtn: TextView
     private lateinit var copyBtn: TextView
     private lateinit var shareBottomBtn: TextView
+    private var touchStartX = 0f
 
     private var eventId: String? = null
     private var eventDate: String? = null
@@ -108,6 +114,7 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
         thumbScroll = findViewById(R.id.desc_thumb_scroll)
         thumbContainer = findViewById(R.id.desc_thumb_container)
 
+        favBtn = findViewById(R.id.desc_btn_favorite)
         copyBtn = findViewById(R.id.desc_btn_copy)
         shareBottomBtn = findViewById(R.id.desc_btn_share_bottom)
 
@@ -115,9 +122,11 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
         shareIv.setOnClickListener(this)
         fontBtn.setOnClickListener(this)
         retryBtn.setOnClickListener(this)
+        favBtn.setOnClickListener(this)
         copyBtn.setOnClickListener(this)
         shareBottomBtn.setOnClickListener(this)
         picIv.setOnClickListener(this)
+        picIv.setOnTouchListener { _, event -> handleGallerySwipe(event) }
 
         scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
             updateReadingProgress(scrollY)
@@ -148,6 +157,7 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             R.id.desc_share_iv, R.id.desc_btn_share_bottom -> shareContent()
             R.id.desc_font_btn -> cycleFontSize()
             R.id.desc_retry_btn -> loadDetail()
+            R.id.desc_btn_favorite -> toggleFavorite()
             R.id.desc_btn_copy -> copyFullArticle()
             R.id.desc_iv_pic -> showFullImagePreview()
         }
@@ -232,6 +242,7 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             titleTv.text = item.title?.trim().orEmpty()
             contentTv.text = ArticleTextFormatter.formatBody(item.content)
             metaTv.text = ArticleTextFormatter.buildReadingMeta(item.content)
+            updateFavoriteButton()
 
             setupGallery(item.picUrl)
             scrollView.post { updateReadingProgress(scrollView.scrollY) }
@@ -376,6 +387,53 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             ViewGroup.LayoutParams.MATCH_PARENT
         )
         dialog.show()
+    }
+
+    private fun toggleFavorite() {
+        val bean = resultBean ?: return
+        val id = bean.e_id ?: eventId ?: return
+        val item = HistoryBean.ResultBean(
+            date = eventDate,
+            title = bean.title,
+            e_id = id
+        )
+        val nowFav = FavoritesStore.toggle(this, item)
+        updateFavoriteButton()
+        Toast.makeText(this, if (nowFav) "已加入收藏" else "已取消收藏", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateFavoriteButton() {
+        val id = resultBean?.e_id ?: eventId
+        val isFav = FavoritesStore.isFavorite(this, id)
+        val fireRed = ContextCompat.getColor(this, R.color.fireRed)
+        favBtn.text = if (isFav) "★ 已收藏" else "☆ 收藏"
+        favBtn.setBackgroundResource(
+            if (isFav) R.drawable.shichen_chip_selected else R.drawable.shichen_chip_normal
+        )
+        favBtn.setTextColor(if (isFav) Color.WHITE else fireRed)
+    }
+
+    private fun handleGallerySwipe(event: MotionEvent): Boolean {
+        if (validPics.size <= 1) return false
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> touchStartX = event.x
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - touchStartX
+                if (abs(dx) > dpToPx(48)) {
+                    if (dx < 0 && selectedPicIndex < validPics.lastIndex) {
+                        selectedPicIndex++
+                        renderSelectedPic()
+                        renderThumbnails()
+                    } else if (dx > 0 && selectedPicIndex > 0) {
+                        selectedPicIndex--
+                        renderSelectedPic()
+                        renderThumbnails()
+                    }
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     private fun dpToPx(dp: Int): Int {

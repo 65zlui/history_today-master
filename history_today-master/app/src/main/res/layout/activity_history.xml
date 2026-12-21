@@ -1,47 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/mainBg"
+    android:orientation="vertical">
+
+    <!-- 顶部栏 -->
     <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="45dp"
         android:id="@+id/history_title"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
         android:background="@color/mainBg">
+
+        <ImageView
+            android:id="@+id/history_iv_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_centerVertical="true"
+            android:contentDescription="返回"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@mipmap/icon_back" />
+
         <TextView
             android:id="@+id/history_title_tv"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
             android:text="历史上的这一天"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_centerInParent="true"/>
-        <ImageView
-            android:id="@+id/history_iv_back"
+            android:textColor="#3E2E23"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/history_count_tv"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:src="@mipmap/icon_back"/>
+            android:paddingEnd="14dp"
+            android:text=""
+            android:textColor="#7A6756"
+            android:textSize="12sp" />
     </RelativeLayout>
 
-    <TextView
+    <View
         android:id="@+id/history_line"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_below="@id/history_title"
-        android:background="@color/fireRed"/>
-    <ListView
-        android:id="@+id/history_lv"
+        android:background="@color/fireRed" />
+
+    <!-- 搜索框 -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/history_line"
-        android:divider="@null"></ListView>
-    <TextView
-        android:id="@+id/history_tv"
-        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginLeft="14dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginRight="14dp"
+        android:background="@drawable/shichen_chip_normal"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="8dp">
+
+        <EditText
+            android:id="@+id/history_search_et"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="搜索标题或年份（如：1969、登月）"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:textColor="#2F241D"
+            android:textColorHint="#9A8876"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/history_search_clear_btn"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:text="×"
+            android:textColor="#8A7665"
+            android:textSize="18sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 年代分类 + 收藏筛选条 -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:textStyle="bold"
-        android:textSize="30sp"
-        android:text="暂无数据"
-        android:visibility="gone"/>
-</RelativeLayout>
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="6dp"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/history_filter_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp" />
+    </HorizontalScrollView>
+
+    <!-- 列表 + 空态 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/history_lv"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@null" />
+
+        <TextView
+            android:id="@+id/history_tv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="暂无数据"
+            android:textColor="#7A6756"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

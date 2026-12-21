@@ -23,6 +23,7 @@ import com.animee.todayhistory.reminder.MorningBriefScheduler
 import com.animee.todayhistory.ui.HistoryActivity
 import com.animee.todayhistory.ui.HistoryAdapter
 import com.animee.todayhistory.ui.HistoryDescActivity
+import com.animee.todayhistory.ui.MyDayActivity
 import com.animee.todayhistory.ui.widget.AlmanacDatePickerDialog
 import com.animee.todayhistory.ui.widget.AlmanacTimePickerDialog
 import com.animee.todayhistory.util.ShichenHelper
@@ -138,6 +139,9 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         jiTv = headerView.findViewById(R.id.main_header_tv_ji)
         briefBtn = headerView.findViewById(R.id.main_header_btn_brief)
         briefBtn.setOnClickListener { showMorningBriefDialog() }
+        headerView.findViewById<TextView>(R.id.main_header_btn_my_day).setOnClickListener {
+            startActivity(Intent(this, MyDayActivity::class.java))
+        }
         updateBriefButtonText()
 
         shichenSection = headerView.findViewById(R.id.main_header_shichen_section)
