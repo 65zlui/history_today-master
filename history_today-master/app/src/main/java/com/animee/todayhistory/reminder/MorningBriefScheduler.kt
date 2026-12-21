@@ -126,6 +126,7 @@ object MorningBriefScheduler {
         val contentIntent = if (snapshot.eventId.isNotEmpty()) {
             Intent(context, HistoryDescActivity::class.java).apply {
                 putExtra("hisId", snapshot.eventId)
+                putExtra("hisDate", snapshot.eventDate)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
         } else {

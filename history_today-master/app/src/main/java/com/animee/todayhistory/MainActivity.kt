@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
             if (dataPosition in mDatas.indices) {
                 val intent = Intent(this, HistoryDescActivity::class.java)
                 intent.putExtra("hisId", mDatas[dataPosition].e_id)
+                intent.putExtra("hisDate", mDatas[dataPosition].date)
                 startActivity(intent)
             }
         }

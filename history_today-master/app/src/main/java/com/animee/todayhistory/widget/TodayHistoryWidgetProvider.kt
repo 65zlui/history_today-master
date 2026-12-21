@@ -150,6 +150,7 @@ class TodayHistoryWidgetProvider : AppWidgetProvider() {
             val historyPendingIntent = if (snapshot.eventId.isNotEmpty()) {
                 val descIntent = Intent(context, HistoryDescActivity::class.java).apply {
                     putExtra("hisId", snapshot.eventId)
+                    putExtra("hisDate", snapshot.eventDate)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
                 PendingIntent.getActivity(
