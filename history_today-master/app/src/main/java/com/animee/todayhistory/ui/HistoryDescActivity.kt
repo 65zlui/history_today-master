@@ -31,6 +31,13 @@ import com.animee.todayhistory.bean.HistoryDescBean
 import com.animee.todayhistory.data.FavoritesStore
 import com.animee.todayhistory.util.ArticleTextFormatter
 import com.squareup.picasso.Picasso
+import com.animee.todayhistory.poster.PosterData
+import com.animee.todayhistory.poster.PosterPreviewDialog
+import com.animee.todayhistory.poster.PosterRenderer
+import com.animee.todayhistory.widget.WidgetDataStore
+import android.graphics.drawable.BitmapDrawable
+import androidx.appcompat.app.AlertDialog
+import java.util.Calendar
 import kotlin.math.abs
 
 class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDescContact.View {
@@ -154,7 +161,7 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
     override fun onClick(v: View?) {
         when (v?.id) {
             R.id.desc_back_iv -> finish()
-            R.id.desc_share_iv, R.id.desc_btn_share_bottom -> shareContent()
+            R.id.desc_share_iv, R.id.desc_btn_share_bottom -> showShareChooser()
             R.id.desc_font_btn -> cycleFontSize()
             R.id.desc_retry_btn -> loadDetail()
             R.id.desc_btn_favorite -> toggleFavorite()
@@ -207,6 +214,34 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("历史上的今天", fullText))
         Toast.makeText(this, "已复制全文到剪贴板", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showShareChooser() {
+        if (resultBean == null) {
+            shareContent()
+            return
+        }
+        AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
+            .setTitle("分享方式")
+            .setItems(arrayOf("生成撕历海报（图片）", "分享文字摘要")) { _, which ->
+                if (which == 0) showPosterPreview() else shareContent()
+            }
+            .show()
+    }
+
+    private fun showPosterPreview() {
+        val bean = resultBean ?: return
+        val snapshot = WidgetDataStore.load(this)
+        val cal = Calendar.getInstance()
+        val data = PosterData.create(
+            year = cal.get(Calendar.YEAR),
+            month = cal.get(Calendar.MONTH) + 1,
+            day = cal.get(Calendar.DAY_OF_MONTH),
+            yinli = snapshot.yinli, yi = snapshot.yi, ji = snapshot.ji, chongsha = null,
+            eventDate = eventDate, eventTitle = bean.title, eventContent = bean.content
+        )
+        val photo = (picIv.drawable as? BitmapDrawable)?.bitmap
+        PosterPreviewDialog(this, PosterRenderer.render(data, photo)).show()
     }
 
     private fun shareContent() {

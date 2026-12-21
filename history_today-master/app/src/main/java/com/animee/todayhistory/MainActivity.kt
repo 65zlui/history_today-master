@@ -20,6 +20,9 @@ import com.animee.todayhistory.bean.LaoHuangliBean
 import com.animee.todayhistory.bean.LaoHuangliHoursBean
 import com.animee.todayhistory.reminder.MorningBriefPrefs
 import com.animee.todayhistory.reminder.MorningBriefScheduler
+import com.animee.todayhistory.poster.PosterData
+import com.animee.todayhistory.poster.PosterPreviewDialog
+import com.animee.todayhistory.poster.PosterRenderer
 import com.animee.todayhistory.ui.HistoryActivity
 import com.animee.todayhistory.ui.HistoryAdapter
 import com.animee.todayhistory.ui.HistoryDescActivity
@@ -146,6 +149,9 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         }
         headerView.findViewById<TextView>(R.id.main_header_btn_insight).setOnClickListener {
             openInsightPage()
+        }
+        headerView.findViewById<TextView>(R.id.main_header_btn_poster).setOnClickListener {
+            openPosterPreview()
         }
         updateBriefButtonText()
 
@@ -313,6 +319,26 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     }
 
     // ===== MainContract.MainView implementations =====
+
+    private fun openPosterPreview() {
+        val result = huangLiBean?.result
+        if (result == null) {
+            Toast.makeText(this, "黄历数据还在加载，请稍后再试", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val parts = MainModel.getLaohuangliDate().split("-")
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.YEAR)
+        val month = parts.getOrNull(1)?.toIntOrNull() ?: (Calendar.getInstance().get(Calendar.MONTH) + 1)
+        val day = parts.getOrNull(2)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+        val event = historyBean?.result?.firstOrNull()
+
+        val data = PosterData.create(
+            year = year, month = month, day = day,
+            yinli = result.yinli, yi = result.yi, ji = result.ji, chongsha = result.chongsha,
+            eventDate = event?.date, eventTitle = event?.title, eventContent = null
+        )
+        PosterPreviewDialog(this, PosterRenderer.render(data)).show()
+    }
 
     private fun openInsightPage() {
         val result = huangLiBean?.result

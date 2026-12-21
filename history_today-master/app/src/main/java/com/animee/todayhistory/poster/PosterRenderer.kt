@@ -1,0 +1,247 @@
+package com.animee.todayhistory.poster
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+
+/**
+ * 使用 Canvas 直接绘制「撕历」风格海报（1080 x 1620），不依赖任何 View 截图
+ */
+object PosterRenderer {
+
+    const val WIDTH = 1080
+    const val HEIGHT = 1620
+
+    private val CREAM = Color.parseColor("#FDF5E6")
+    private val PAPER = Color.parseColor("#FFFDF9")
+    private val FIRE_RED = Color.parseColor("#B22222")
+    private val DARK_RED = Color.parseColor("#8E1B1B")
+    private val INK = Color.parseColor("#2F241D")
+    private val MUTED = Color.parseColor("#6D5A4B")
+    private val SAND = Color.parseColor("#E5D3BE")
+    private val GREEN = Color.parseColor("#2E7D32")
+
+    fun render(data: PosterData, photo: Bitmap? = null): Bitmap {
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val w = WIDTH.toFloat()
+
+        // 纸张底色 + 外框
+        canvas.drawColor(CREAM)
+        val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 6f
+            color = FIRE_RED
+        }
+        canvas.drawRect(24f, 24f, w - 24f, HEIGHT - 24f, framePaint)
+
+        drawHeader(canvas, data)
+        drawPerforation(canvas)
+        drawBigDay(canvas, data)
+        drawYiJi(canvas, data)
+        drawEventCard(canvas, data, photo)
+        drawFooter(canvas)
+        return bitmap
+    }
+
+    private fun drawHeader(canvas: Canvas, data: PosterData) {
+        val w = WIDTH.toFloat()
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FIRE_RED }
+        canvas.drawRect(24f, 24f, w - 24f, 250f, bg)
+
+        val monthPaint = textPaint(Color.WHITE, 68f, bold = true)
+        monthPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("${data.year}年${data.month}月", w / 2, 128f, monthPaint)
+
+        val subPaint = textPaint(Color.parseColor("#FFE4B5"), 34f, bold = false)
+        subPaint.textAlign = Paint.Align.CENTER
+        subPaint.letterSpacing = 0.2f
+        canvas.drawText("历 史 上 的 今 天 · 老 黄 历", w / 2, 196f, subPaint)
+    }
+
+    /** 撕历的虚线孔洞 + 两侧半圆缺口 */
+    private fun drawPerforation(canvas: Canvas) {
+        val y = 250f
+        val w = WIDTH.toFloat()
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#D9C3A5") }
+        var x = 70f
+        while (x < w - 60f) {
+            canvas.drawCircle(x, y + 22f, 7f, dot)
+            x += 40f
+        }
+        val notch = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM }
+        canvas.drawCircle(24f, y + 22f, 22f, notch)
+        canvas.drawCircle(w - 24f, y + 22f, 22f, notch)
+        val notchStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 6f
+            color = FIRE_RED
+        }
+        canvas.drawArc(RectF(2f, y, 46f, y + 44f), 270f, 180f, false, notchStroke)
+        canvas.drawArc(RectF(w - 46f, y, w - 2f, y + 44f), 90f, 180f, false, notchStroke)
+    }
+
+    private fun drawBigDay(canvas: Canvas, data: PosterData) {
+        val w = WIDTH.toFloat()
+        val dayPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = FIRE_RED
+            textSize = 400f
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText(data.day.toString(), w / 2, 640f, dayPaint)
+
+        val weekPaint = textPaint(DARK_RED, 60f, bold = true)
+        weekPaint.textAlign = Paint.Align.CENTER
+        weekPaint.letterSpacing = 0.15f
+        canvas.drawText(data.week, w / 2, 724f, weekPaint)
+
+        if (data.yinli.isNotEmpty()) {
+            val yinliPaint = textPaint(MUTED, 42f, bold = false)
+            yinliPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("农历 ${data.yinli}", w / 2, 792f, yinliPaint)
+        }
+    }
+
+    private fun drawYiJi(canvas: Canvas, data: PosterData) {
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SAND
+            strokeWidth = 3f
+        }
+        canvas.drawLine(90f, 840f, WIDTH - 90f, 840f, line)
+
+        var y = 880f
+        y += drawTagRow(canvas, "宜", data.yi, GREEN, Color.parseColor("#2E5A31"), y)
+        y += 18f
+        drawTagRow(canvas, "忌", data.ji, FIRE_RED, Color.parseColor("#8E2A2A"), y)
+    }
+
+    private fun drawTagRow(
+        canvas: Canvas,
+        tag: String,
+        content: String,
+        tagColor: Int,
+        textColor: Int,
+        top: Float
+    ): Float {
+        val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tagColor }
+        canvas.drawRoundRect(RectF(90f, top, 90f + 64f, top + 64f), 12f, 12f, badge)
+        val tagPaint = textPaint(Color.WHITE, 40f, bold = true)
+        tagPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(tag, 90f + 32f, top + 46f, tagPaint)
+
+        val layout = buildLayout(content, textPaint(textColor, 38f, bold = false), WIDTH - 180 - 90, 2)
+        canvas.save()
+        canvas.translate(180f, top + 4f)
+        layout.draw(canvas)
+        canvas.restore()
+        return maxOf(64f, layout.height + 8f)
+    }
+
+    private fun drawEventCard(canvas: Canvas, data: PosterData, photo: Bitmap?) {
+        val left = 70f
+        val right = WIDTH - 70f
+        val top = 1090f
+        val bottom = 1500f
+        val rect = RectF(left, top, right, bottom)
+
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PAPER }
+        canvas.drawRoundRect(rect, 28f, 28f, fill)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            color = FIRE_RED
+        }
+        canvas.drawRoundRect(rect, 28f, 28f, stroke)
+
+        val labelPaint = textPaint(FIRE_RED, 32f, bold = true)
+        canvas.drawText("◆ 历史上的今天", left + 36f, top + 28f + 32f, labelPaint)
+
+        val hasPhoto = photo != null
+        val photoSize = 210f
+        val textWidth = (right - left - 72f - if (hasPhoto) photoSize + 24f else 0f).toInt()
+
+        var y = top + 100f
+        if (data.eventDate.isNotEmpty()) {
+            canvas.drawText(data.eventDate, left + 36f, y + 28f, textPaint(MUTED, 30f, bold = false))
+            y += 52f
+        }
+
+        val title = buildLayout(
+            data.eventTitle.ifEmpty { "今天也是值得铭记的一天" },
+            textPaint(INK, 44f, bold = true),
+            textWidth,
+            2
+        )
+        canvas.save()
+        canvas.translate(left + 36f, y)
+        title.draw(canvas)
+        canvas.restore()
+        y += title.height + 14f
+
+        if (data.eventSnippet.isNotEmpty()) {
+            val remainLines = if (hasPhoto) 3 else 4
+            val body = buildLayout(data.eventSnippet, textPaint(MUTED, 32f, bold = false), textWidth, remainLines)
+            canvas.save()
+            canvas.translate(left + 36f, y)
+            body.draw(canvas)
+            canvas.restore()
+        }
+
+        if (photo != null) {
+            val dst = RectF(right - 36f - photoSize, top + 100f, right - 36f, top + 100f + photoSize)
+            drawCenterCrop(canvas, photo, dst, 20f)
+        }
+    }
+
+    private fun drawFooter(canvas: Canvas) {
+        val w = WIDTH.toFloat()
+        val p = textPaint(Color.parseColor("#A4907C"), 30f, bold = false)
+        p.textAlign = Paint.Align.CENTER
+        p.letterSpacing = 0.1f
+        canvas.drawText("—— 翻开日历，遇见历史 ——", w / 2, 1566f, p)
+    }
+
+    private fun drawCenterCrop(canvas: Canvas, src: Bitmap, dst: RectF, radius: Float) {
+        val scale = maxOf(dst.width() / src.width, dst.height() / src.height)
+        val srcW = dst.width() / scale
+        val srcH = dst.height() / scale
+        val srcLeft = (src.width - srcW) / 2f
+        val srcTop = (src.height - srcH) / 2f
+        val srcRect = android.graphics.Rect(
+            srcLeft.toInt(), srcTop.toInt(),
+            (srcLeft + srcW).toInt(), (srcTop + srcH).toInt()
+        )
+        canvas.save()
+        val clip = Path().apply { addRoundRect(dst, radius, radius, Path.Direction.CW) }
+        canvas.clipPath(clip)
+        canvas.drawBitmap(src, srcRect, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        canvas.restore()
+    }
+
+    private fun textPaint(color: Int, size: Float, bold: Boolean): TextPaint {
+        return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            textSize = size
+            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
+
+    private fun buildLayout(text: String, paint: TextPaint, width: Int, maxLines: Int): StaticLayout {
+        return StaticLayout.Builder
+            .obtain(text, 0, text.length, paint, width)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(8f, 1f)
+            .setMaxLines(maxLines)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+    }
+}
