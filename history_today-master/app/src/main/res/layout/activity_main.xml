@@ -11,11 +11,14 @@
         android:divider="@null"/>
     <ImageButton
         android:id="@+id/main_imgbtn"
-        android:layout_width="70dp"
-        android:layout_height="70dp"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
         android:src="@mipmap/icon_calendar"
+        android:scaleType="centerInside"
+        android:padding="13dp"
+        android:elevation="6dp"
         android:layout_alignParentRight="true"
         android:layout_alignParentBottom="true"
         android:background="@drawable/calendarbg"
-        android:layout_margin="20dp"/>
+        android:layout_margin="18dp"/>
 </RelativeLayout>

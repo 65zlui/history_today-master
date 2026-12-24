@@ -3,13 +3,17 @@ package com.animee.todayhistory
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.widget.*
+import kotlin.math.abs
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -18,11 +22,17 @@ import androidx.core.content.ContextCompat
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.bean.LaoHuangliBean
 import com.animee.todayhistory.bean.LaoHuangliHoursBean
+import com.animee.todayhistory.data.DailyDataCache
 import com.animee.todayhistory.reminder.MorningBriefPrefs
 import com.animee.todayhistory.reminder.MorningBriefScheduler
 import com.animee.todayhistory.poster.PosterData
 import com.animee.todayhistory.poster.PosterPreviewDialog
 import com.animee.todayhistory.poster.PosterRenderer
+import com.animee.todayhistory.network.RetrofitClient
+import com.squareup.picasso.Picasso
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.disposables.CompositeDisposable
+import io.reactivex.rxjava3.schedulers.Schedulers
 import com.animee.todayhistory.ui.HistoryActivity
 import com.animee.todayhistory.ui.HistoryAdapter
 import com.animee.todayhistory.ui.HistoryDescActivity
@@ -44,6 +54,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     private var historyBean: HistoryBean? = null
     private var huangLiBean: LaoHuangliBean? = null
     private var presenter: MainPresenter? = null
+    private val posterDisposables = CompositeDisposable()
 
     // Header views
     private lateinit var yinliTv: TextView
@@ -58,6 +69,12 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     private lateinit var yiTv: TextView
     private lateinit var jiTv: TextView
     private lateinit var briefBtn: TextView
+    private lateinit var errorBanner: LinearLayout
+    private lateinit var errorTv: TextView
+    private lateinit var swipeDetector: GestureDetector
+    private var hasHuangLiError = false
+    private var hasHistoryError = false
+    private var touchStartedInShichen = false
 
     private var pendingBriefAction: (() -> Unit)? = null
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -101,14 +118,101 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         }
 
         presenter = MainPresenter(this)
-        presenter?.getHuangLi()
-        presenter?.getHuangLiHours()
-        presenter?.getHistory()
+        initSwipeDetector()
+        loadCurrentDateData(forceRefresh = false)
+    }
+
+    private fun initSwipeDetector() {
+        val minSwipePx = 110 * resources.displayMetrics.density
+        val minVelocity = 300 * resources.displayMetrics.density
+        swipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (e1 == null || touchStartedInShichen) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) > minSwipePx && abs(dx) > abs(dy) * 1.8f && abs(velocityX) > minVelocity) {
+                    val delta = if (dx < 0) 1 else -1
+                    val (y, m, d) = MainModel.shiftDay(delta)
+                    Toast.makeText(
+                        this@MainActivity,
+                        String.format("%04d年%02d月%02d日", y, m, d),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    loadCurrentDateData(forceRefresh = false)
+                    return true
+                }
+                return false
+            }
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.action == MotionEvent.ACTION_DOWN) {
+            touchStartedInShichen = isTouchInsideView(shichenScroll, ev)
+        }
+        swipeDetector.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun isTouchInsideView(view: View, ev: MotionEvent): Boolean {
+        if (!::shichenScroll.isInitialized || view.visibility != View.VISIBLE) return false
+        val rect = Rect()
+        view.getGlobalVisibleRect(rect)
+        return rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
+    }
+
+    private fun loadCurrentDateData(forceRefresh: Boolean) {
+        hasHuangLiError = false
+        hasHistoryError = false
+        updateErrorBanner()
+
+        val hlDate = MainModel.getLaohuangliDate()
+        val hisDate = MainModel.getHistoryDate()
+
+        val cachedHl = if (!forceRefresh) DailyDataCache.getHuangLi(this, hlDate) else null
+        if (cachedHl != null) {
+            getHuangLiSuccess(cachedHl)
+        } else {
+            presenter?.getHuangLi()
+        }
+
+        val cachedHours = if (!forceRefresh) DailyDataCache.getHuangLiHours(this, hlDate) else null
+        if (cachedHours != null) {
+            getHuangLiHoursSuccess(cachedHours)
+        } else {
+            presenter?.getHuangLiHours()
+        }
+
+        val cachedHistory = if (!forceRefresh) DailyDataCache.getHistory(this, hisDate) else null
+        if (cachedHistory != null) {
+            getHistorySuccess(cachedHistory)
+        } else {
+            presenter?.getHistory()
+        }
+    }
+
+    private fun updateErrorBanner() {
+        if (hasHuangLiError || hasHistoryError) {
+            errorBanner.visibility = View.VISIBLE
+            errorTv.text = when {
+                hasHuangLiError && hasHistoryError -> "黄历与历史加载失败，请检查网络"
+                hasHuangLiError -> "老黄历加载失败，请重试"
+                else -> "历史事件加载失败，请重试"
+            }
+        } else {
+            errorBanner.visibility = View.GONE
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         presenter?.onDestroy()
+        posterDisposables.dispose()
     }
 
     private fun initViews() {
@@ -152,6 +256,11 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         }
         headerView.findViewById<TextView>(R.id.main_header_btn_poster).setOnClickListener {
             openPosterPreview()
+        }
+        errorBanner = headerView.findViewById(R.id.main_header_error_banner)
+        errorTv = headerView.findViewById(R.id.main_header_error_tv)
+        headerView.findViewById<TextView>(R.id.main_header_retry_btn).setOnClickListener {
+            loadCurrentDateData(forceRefresh = true)
         }
         updateBriefButtonText()
 
@@ -205,9 +314,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
             initDay
         ) { year, monthZeroBased, dayOfMonth ->
             presenter?.UpdateTime(year, monthZeroBased, dayOfMonth)
-            presenter?.getHistory()
-            presenter?.getHuangLi()
-            presenter?.getHuangLiHours()
+            loadCurrentDateData(forceRefresh = false)
         }.show()
     }
 
@@ -332,12 +439,39 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         val day = parts.getOrNull(2)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
         val event = historyBean?.result?.firstOrNull()
 
-        val data = PosterData.create(
+        fun buildData(content: String?) = PosterData.create(
             year = year, month = month, day = day,
             yinli = result.yinli, yi = result.yi, ji = result.ji, chongsha = result.chongsha,
-            eventDate = event?.date, eventTitle = event?.title, eventContent = null
+            eventDate = event?.date, eventTitle = event?.title, eventContent = content
         )
-        PosterPreviewDialog(this, PosterRenderer.render(data)).show()
+
+        val eventId = event?.e_id
+        if (eventId.isNullOrBlank()) {
+            PosterPreviewDialog(this, PosterRenderer.render(buildData(null))).show()
+            return
+        }
+
+        // 拉取首条事件详情，补齐正文摘要和配图；失败则降级为仅标题海报
+        Toast.makeText(this, "正在生成海报…", Toast.LENGTH_SHORT).show()
+        posterDisposables.add(
+            RetrofitClient.getApiService().getHistoryDesc(eventId, MainPresenter.HISTORY_KEY)
+                .subscribeOn(Schedulers.io())
+                .map { bean ->
+                    val item = bean.result?.firstOrNull()
+                    val picUrl = item?.picUrl?.firstOrNull { !it.url.isNullOrBlank() }?.url
+                    val photo = try {
+                        if (picUrl != null) Picasso.get().load(picUrl).resize(600, 600).centerCrop().get() else null
+                    } catch (_: Exception) {
+                        null
+                    }
+                    Pair(item?.content, photo)
+                }
+                .onErrorReturn { Pair(null, null) }
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe { (content, photo) ->
+                    PosterPreviewDialog(this, PosterRenderer.render(buildData(content), photo)).show()
+                }
+        )
     }
 
     private fun openInsightPage() {
@@ -357,8 +491,17 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     }
 
     override fun getHuangLiSuccess(bean: LaoHuangliBean) {
+        if (bean.error_code != 0 || bean.result == null) {
+            hasHuangLiError = true
+            updateErrorBanner()
+            return
+        }
+        hasHuangLiError = false
+        updateErrorBanner()
+        DailyDataCache.saveHuangLi(this, MainModel.getLaohuangliDate(), bean)
+
         huangLiBean = bean
-        val resultBean = bean.result ?: return
+        val resultBean = bean.result
         val yangliArr = resultBean.yangli?.split("-") ?: return
         if (yangliArr.size < 3) return
         val week = getWeek(
@@ -370,13 +513,13 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         yangliTv.text = "公历 ${yangliArr[0]}年${yangliArr[1]}月${yangliArr[2]}日 $week(阳历)"
         dayTv.text = yangliArr[2]
         weekTv.text = week
-        baijiTv.text = "彭祖百忌:${resultBean.baiji}"
-        wuxingTv.text = "五行:${resultBean.wuxing}"
-        chongshaTv.text = "冲煞:${resultBean.chongsha}"
-        jishenTv.text = "吉神宜趋:${resultBean.jishen}"
-        xiongshenTv.text = "凶神宜忌:${resultBean.xiongshen}"
-        yiTv.text = "宜:${resultBean.yi}"
-        jiTv.text = "忌:${resultBean.ji}"
+        baijiTv.text = "彭祖百忌：${resultBean.baiji}"
+        wuxingTv.text = "五行：${resultBean.wuxing}"
+        chongshaTv.text = "冲煞：${resultBean.chongsha}"
+        jishenTv.text = "吉神宜趋：${resultBean.jishen}"
+        xiongshenTv.text = "凶神宜忌：${resultBean.xiongshen}"
+        yiTv.text = "宜：${resultBean.yi}"
+        jiTv.text = "忌：${resultBean.ji}"
 
         if (MainModel.isSelectedDateToday() && bean.error_code == 0) {
             WidgetDataStore.saveHuangLi(this, bean)
@@ -386,19 +529,30 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
 
     override fun getHuangLiError(throwable: Throwable) {
         Log.e("MainActivity", "LaoHuangLi error", throwable)
+        hasHuangLiError = true
+        updateErrorBanner()
     }
 
     override fun getHistorySuccess(bean: HistoryBean) {
+        if (bean.error_code != 0 || bean.result.isNullOrEmpty()) {
+            hasHistoryError = true
+            updateErrorBanner()
+            return
+        }
+        hasHistoryError = false
+        updateErrorBanner()
+        DailyDataCache.saveHistory(this, MainModel.getHistoryDate(), bean)
+
         historyBean = bean
         mDatas.clear()
-        bean.result?.let { list ->
+        bean.result.let { list ->
             for (i in 0 until minOf(5, list.size)) {
                 mDatas.add(list[i])
             }
         }
         adapter.notifyDataSetChanged()
 
-        if (MainModel.isSelectedDateToday() && bean.error_code == 0 && !bean.result.isNullOrEmpty()) {
+        if (MainModel.isSelectedDateToday()) {
             WidgetDataStore.saveTopHistory(this, bean)
             TodayHistoryWidgetProvider.updateAllWidgets(this)
         }
@@ -406,14 +560,17 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
 
     override fun getHistoryError(throwable: Throwable) {
         Log.e("MainActivity", "TodayInHistory error", throwable)
+        hasHistoryError = true
+        updateErrorBanner()
     }
 
     override fun getHuangLiHoursSuccess(bean: LaoHuangliHoursBean) {
         val list = bean.result
-        if (list.isNullOrEmpty()) {
+        if (bean.error_code != 0 || list.isNullOrEmpty()) {
             shichenSection.visibility = View.GONE
             return
         }
+        DailyDataCache.saveHuangLiHours(this, MainModel.getLaohuangliDate(), bean)
 
         shichenList.clear()
         shichenList.addAll(list)
@@ -456,7 +613,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
             val badgeTv = chip.findViewById<TextView>(R.id.chip_shichen_badge)
 
             nameTv.text = display.name
-            timeTv.text = if (!item.hours.isNullOrBlank()) "${item.hours}时" else display.timeRange
+            timeTv.text = if (display.timeRange.isNotEmpty()) display.timeRange else item.hours.orEmpty()
 
             val isSelected = i == selectedShichenIndex
             val isCurrent = i == currentShichenIndex

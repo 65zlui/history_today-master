@@ -5,6 +5,7 @@ import java.util.Calendar
 
 /**
  * 解析并匹配十二时辰的工具类
+ * 兼容聚合数据真实返回格式（如 "23:00 - 00:59"、"11:00 - 12:59"）以及简写格式（如 "11-13"、"0-1"）
  */
 object ShichenHelper {
 
@@ -12,7 +13,8 @@ object ShichenHelper {
         val name: String,
         val timeRange: String,
         val startHour: Int,
-        val endHour: Int
+        val endHour: Int,
+        val endInclusive: Boolean = false
     )
 
     private val SHICHEN_BY_START_HOUR = mapOf(
@@ -28,15 +30,18 @@ object ShichenHelper {
         17 to Pair("酉时", "17:00-19:00"),
         19 to Pair("戌时", "19:00-21:00"),
         21 to Pair("亥时", "21:00-23:00"),
-        23 to Pair("子时", "23:00-24:00")
+        23 to Pair("子时", "23:00-01:00")
     )
+
+    private val RANGE_REGEX = Regex("""(\d{1,2})(?::(\d{2}))?\s*[-~～]\s*(\d{1,2})(?::(\d{2}))?""")
 
     fun parseDisplay(rawHours: String?): ShichenDisplay {
         val text = rawHours?.trim().orEmpty()
-        val match = Regex("""(\d{1,2})\s*[-~～]\s*(\d{1,2})""").find(text)
+        val match = RANGE_REGEX.find(text)
         if (match != null) {
             val start = match.groupValues[1].toIntOrNull() ?: -1
-            val end = match.groupValues[2].toIntOrNull() ?: -1
+            val end = match.groupValues[3].toIntOrNull() ?: -1
+            val endMinute = match.groupValues[4].toIntOrNull() ?: 0
             val mapped = SHICHEN_BY_START_HOUR[start]
             val name = mapped?.first ?: text
             val range = if (mapped != null) {
@@ -44,7 +49,13 @@ object ShichenHelper {
             } else {
                 String.format("%02d:00-%02d:00", start.coerceIn(0, 23), end.coerceIn(0, 24))
             }
-            return ShichenDisplay(name, range, start, end)
+            return ShichenDisplay(
+                name = name,
+                timeRange = range,
+                startHour = start,
+                endHour = end,
+                endInclusive = endMinute > 0
+            )
         }
         return ShichenDisplay(
             name = if (text.isNotEmpty()) text else "时辰",
@@ -63,11 +74,19 @@ object ShichenHelper {
         val end = parsed.endHour
         if (start < 0 || end < 0) return false
 
-        return if (start < end) {
-            hourOfDay in start until end
+        return if (parsed.endInclusive) {
+            // 例如 "11:00 - 12:59" -> 匹配 11 和 12；"23:00 - 00:59" -> 匹配 23 和 0
+            if (start <= end) {
+                hourOfDay in start..end
+            } else {
+                hourOfDay >= start || hourOfDay <= end
+            }
         } else {
-            // 兼容跨午夜区间，如 23-1 或 23-0
-            hourOfDay >= start || hourOfDay < end
+            if (start < end) {
+                hourOfDay in start until end
+            } else {
+                hourOfDay >= start || hourOfDay < end
+            }
         }
     }
 

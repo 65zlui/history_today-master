@@ -56,6 +56,24 @@ object MainModel {
         todayHistoryURL = ContentURL.getTodayHistoryURL(month + 1, dayOfMonth)
     }
 
+    fun shiftDay(delta: Int): Triple<Int, Int, Int> {
+        val parts = currentLaohuangliDate.split("-")
+        val cal = Calendar.getInstance()
+        val y = parts.getOrNull(0)?.toIntOrNull()
+        val m = parts.getOrNull(1)?.toIntOrNull()
+        val d = parts.getOrNull(2)?.toIntOrNull()
+        if (y != null && m != null && d != null) {
+            cal.clear()
+            cal.set(y, m - 1, d)
+        }
+        cal.add(Calendar.DAY_OF_MONTH, delta)
+        val newYear = cal.get(Calendar.YEAR)
+        val newMonthZeroBased = cal.get(Calendar.MONTH)
+        val newDay = cal.get(Calendar.DAY_OF_MONTH)
+        UpdateTime(newYear, newMonthZeroBased, newDay)
+        return Triple(newYear, newMonthZeroBased + 1, newDay)
+    }
+
     fun isSelectedDateToday(): Boolean {
         val now = Calendar.getInstance()
         val todayStr = String.format(
