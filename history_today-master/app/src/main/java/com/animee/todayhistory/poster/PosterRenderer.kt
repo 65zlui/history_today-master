@@ -11,6 +11,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
+import com.animee.todayhistory.util.DailyPoetryHelper
 
 /**
  * 使用 Canvas 直接绘制「撕历」风格海报（1080 x 1620），不依赖任何 View 截图
@@ -48,7 +49,7 @@ object PosterRenderer {
         drawBigDay(canvas, data)
         drawYiJi(canvas, data)
         drawEventCard(canvas, data, photo)
-        drawFooter(canvas)
+        drawFooter(canvas, data)
         return bitmap
     }
 
@@ -202,12 +203,19 @@ object PosterRenderer {
         }
     }
 
-    private fun drawFooter(canvas: Canvas) {
+    private fun drawFooter(canvas: Canvas, data: PosterData) {
         val w = WIDTH.toFloat()
-        val p = textPaint(Color.parseColor("#A4907C"), 30f, bold = false)
+        val quote = DailyPoetryHelper.quoteForDate(data.month, data.day)
+        val raw = if (quote.text.isNotBlank()) {
+            "${quote.text}  ${quote.source}"
+        } else {
+            "—— 翻开日历，遇见历史 ——"
+        }
+        val line = if (raw.length > 34) quote.text.take(28) + "…" else raw
+        val p = textPaint(Color.parseColor("#8A7665"), 26f, bold = false)
         p.textAlign = Paint.Align.CENTER
-        p.letterSpacing = 0.1f
-        canvas.drawText("—— 翻开日历，遇见历史 ——", w / 2, 1566f, p)
+        p.letterSpacing = 0.04f
+        canvas.drawText(line, w / 2, 1566f, p)
     }
 
     private fun drawCenterCrop(canvas: Canvas, src: Bitmap, dst: RectF, radius: Float) {

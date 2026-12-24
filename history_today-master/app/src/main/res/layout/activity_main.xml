@@ -1,24 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/mainBg">
 
     <ListView
         android:id="@+id/main_lv"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:divider="@null"/>
-    <ImageButton
-        android:id="@+id/main_imgbtn"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:src="@mipmap/icon_calendar"
-        android:scaleType="centerInside"
-        android:padding="13dp"
-        android:elevation="6dp"
-        android:layout_alignParentRight="true"
-        android:layout_alignParentBottom="true"
-        android:background="@drawable/calendarbg"
-        android:layout_margin="18dp"/>
+        android:clipToPadding="false"
+        android:divider="@null"
+        android:paddingBottom="92dp" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/main_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true" />
 </RelativeLayout>

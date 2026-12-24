@@ -1,11 +1,8 @@
 package com.animee.todayhistory
 
-import android.Manifest
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.GestureDetector
@@ -13,42 +10,44 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.widget.*
-import kotlin.math.abs
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.bean.LaoHuangliBean
 import com.animee.todayhistory.bean.LaoHuangliHoursBean
+import com.animee.todayhistory.data.CheckInStore
 import com.animee.todayhistory.data.DailyDataCache
-import com.animee.todayhistory.reminder.MorningBriefPrefs
-import com.animee.todayhistory.reminder.MorningBriefScheduler
+import com.animee.todayhistory.network.RetrofitClient
 import com.animee.todayhistory.poster.PosterData
 import com.animee.todayhistory.poster.PosterPreviewDialog
 import com.animee.todayhistory.poster.PosterRenderer
-import com.animee.todayhistory.network.RetrofitClient
-import com.squareup.picasso.Picasso
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.disposables.CompositeDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
 import com.animee.todayhistory.ui.HistoryActivity
 import com.animee.todayhistory.ui.HistoryAdapter
 import com.animee.todayhistory.ui.HistoryDescActivity
 import com.animee.todayhistory.ui.InsightActivity
-import com.animee.todayhistory.ui.MyDayActivity
+import com.animee.todayhistory.ui.MineActivity
 import com.animee.todayhistory.ui.widget.AlmanacDatePickerDialog
-import com.animee.todayhistory.ui.widget.AlmanacTimePickerDialog
+import com.animee.todayhistory.ui.widget.AlmanacNavTab
+import com.animee.todayhistory.ui.widget.FloatingAlmanacNavBar
+import com.animee.todayhistory.util.DailyPoetryHelper
+import com.animee.todayhistory.util.EraFilterHelper.HistoryFilter
 import com.animee.todayhistory.util.ShichenHelper
+import com.animee.todayhistory.util.SolarTermAndFestivalHelper
 import com.animee.todayhistory.widget.TodayHistoryWidgetProvider
 import com.animee.todayhistory.widget.WidgetDataStore
+import com.squareup.picasso.Picasso
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.disposables.CompositeDisposable
+import io.reactivex.rxjava3.schedulers.Schedulers
 import java.util.*
+import kotlin.math.abs
 
 class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.MainView {
 
     private lateinit var mainLv: ListView
-    private lateinit var imgBtn: ImageButton
     private val mDatas = mutableListOf<HistoryBean.ResultBean>()
     private lateinit var adapter: HistoryAdapter
     private var historyBean: HistoryBean? = null
@@ -68,25 +67,16 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     private lateinit var xiongshenTv: TextView
     private lateinit var yiTv: TextView
     private lateinit var jiTv: TextView
-    private lateinit var briefBtn: TextView
+    private lateinit var festivalTv: TextView
+    private lateinit var checkInTv: TextView
+    private lateinit var poetryTextTv: TextView
+    private lateinit var poetrySourceTv: TextView
     private lateinit var errorBanner: LinearLayout
     private lateinit var errorTv: TextView
     private lateinit var swipeDetector: GestureDetector
     private var hasHuangLiError = false
     private var hasHistoryError = false
     private var touchStartedInShichen = false
-
-    private var pendingBriefAction: (() -> Unit)? = null
-    private val requestNotificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            pendingBriefAction?.invoke()
-        } else {
-            Toast.makeText(this, "未授予通知权限，无法推送每日晨报", Toast.LENGTH_SHORT).show()
-        }
-        pendingBriefAction = null
-    }
 
     // Shichen timeline views
     private lateinit var shichenSection: LinearLayout
@@ -118,6 +108,16 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         }
 
         presenter = MainPresenter(this)
+        val checkInState = CheckInStore.checkInToday(this)
+        checkInTv.text = "连续打卡 ${checkInState.streakDays} 天"
+        checkInTv.setOnClickListener {
+            val s = CheckInStore.getState(this)
+            Toast.makeText(
+                this,
+                "已连续打卡 ${s.streakDays} 天 · 累计翻历 ${s.totalDays} 天",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
         initSwipeDetector()
         loadCurrentDateData(forceRefresh = false)
     }
@@ -174,6 +174,14 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         val hlDate = MainModel.getLaohuangliDate()
         val hisDate = MainModel.getHistoryDate()
 
+        val dateParts = hlDate.split("-")
+        val decYear = dateParts.getOrNull(0)?.toIntOrNull()
+        val decMonth = dateParts.getOrNull(1)?.toIntOrNull()
+        val decDay = dateParts.getOrNull(2)?.toIntOrNull()
+        if (decYear != null && decMonth != null && decDay != null) {
+            updateDateDecorations(decYear, decMonth, decDay, null)
+        }
+
         val cachedHl = if (!forceRefresh) DailyDataCache.getHuangLi(this, hlDate) else null
         if (cachedHl != null) {
             getHuangLiSuccess(cachedHl)
@@ -193,6 +201,20 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
             getHistorySuccess(cachedHistory)
         } else {
             presenter?.getHistory()
+        }
+    }
+
+    private fun updateDateDecorations(year: Int, month: Int, day: Int, yinli: String?) {
+        val quote = DailyPoetryHelper.quoteForDate(month, day)
+        poetryTextTv.text = quote.text
+        poetrySourceTv.text = "—— ${quote.source}"
+
+        val tags = SolarTermAndFestivalHelper.getDayTags(year, month, day, yinli)
+        if (tags.isNotEmpty()) {
+            festivalTv.text = tags.joinToString(" · ")
+            festivalTv.visibility = View.VISIBLE
+        } else {
+            festivalTv.visibility = View.GONE
         }
     }
 
@@ -217,10 +239,32 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
 
     private fun initViews() {
         mainLv = findViewById(R.id.main_lv)
-        imgBtn = findViewById(R.id.main_imgbtn)
-        imgBtn.setOnClickListener(this)
         adapter = HistoryAdapter(this, mDatas)
         mainLv.adapter = adapter
+
+        val bottomNav = findViewById<ComposeView>(R.id.main_bottom_nav)
+        bottomNav.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        bottomNav.setContent {
+            MaterialTheme {
+                FloatingAlmanacNavBar(
+                    selectedTab = AlmanacNavTab.HOME,
+                    onSelectTab = { tab ->
+                        when (tab) {
+                            AlmanacNavTab.HOME -> mainLv.smoothScrollToPosition(0)
+                            AlmanacNavTab.FAVORITES -> {
+                                val intent = Intent(this, HistoryActivity::class.java).apply {
+                                    putExtra(HistoryActivity.EXTRA_INITIAL_FILTER, HistoryFilter.FAVORITES.name)
+                                    historyBean?.let { putExtra("history", it) }
+                                }
+                                startActivity(intent)
+                            }
+                            AlmanacNavTab.INSIGHT -> openInsightPage()
+                            AlmanacNavTab.MINE -> startActivity(Intent(this, MineActivity::class.java))
+                        }
+                    }
+                )
+            }
+        }
     }
 
     private fun addHeaderAndFooterView() {
@@ -246,13 +290,12 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         xiongshenTv = headerView.findViewById(R.id.main_header_tv_xiongshen)
         yiTv = headerView.findViewById(R.id.main_header_tv_yi)
         jiTv = headerView.findViewById(R.id.main_header_tv_ji)
-        briefBtn = headerView.findViewById(R.id.main_header_btn_brief)
-        briefBtn.setOnClickListener { showMorningBriefDialog() }
-        headerView.findViewById<TextView>(R.id.main_header_btn_my_day).setOnClickListener {
-            startActivity(Intent(this, MyDayActivity::class.java))
-        }
-        headerView.findViewById<TextView>(R.id.main_header_btn_insight).setOnClickListener {
-            openInsightPage()
+        festivalTv = headerView.findViewById(R.id.main_header_tv_festival)
+        checkInTv = headerView.findViewById(R.id.main_header_tv_checkin)
+        poetryTextTv = headerView.findViewById(R.id.main_header_poetry_text)
+        poetrySourceTv = headerView.findViewById(R.id.main_header_poetry_source)
+        headerView.findViewById<TextView>(R.id.main_header_btn_calendar).setOnClickListener {
+            popCalendarDialog()
         }
         headerView.findViewById<TextView>(R.id.main_header_btn_poster).setOnClickListener {
             openPosterPreview()
@@ -262,7 +305,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         headerView.findViewById<TextView>(R.id.main_header_retry_btn).setOnClickListener {
             loadCurrentDateData(forceRefresh = true)
         }
-        updateBriefButtonText()
 
         shichenSection = headerView.findViewById(R.id.main_header_shichen_section)
         shichenCurrentTagTv = headerView.findViewById(R.id.main_header_shichen_current_tag)
@@ -283,20 +325,15 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
     }
 
     override fun onClick(v: View?) {
-        when (v?.id) {
-            R.id.main_imgbtn -> popCalendarDialog()
-            else -> {
-                if (v?.tag == "footer") {
-                    val intent = Intent(this, HistoryActivity::class.java)
-                    historyBean?.let {
-                        val bundle = Bundle().apply {
-                            putSerializable("history", it)
-                        }
-                        intent.putExtras(bundle)
-                    }
-                    startActivity(intent)
+        if (v?.tag == "footer") {
+            val intent = Intent(this, HistoryActivity::class.java)
+            historyBean?.let {
+                val bundle = Bundle().apply {
+                    putSerializable("history", it)
                 }
+                intent.putExtras(bundle)
             }
+            startActivity(intent)
         }
     }
 
@@ -316,113 +353,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
             presenter?.UpdateTime(year, monthZeroBased, dayOfMonth)
             loadCurrentDateData(forceRefresh = false)
         }.show()
-    }
-
-    private fun updateBriefButtonText() {
-        if (MorningBriefPrefs.isEnabled(this)) {
-            val timeStr = MorningBriefPrefs.formatTime(
-                MorningBriefPrefs.getHour(this),
-                MorningBriefPrefs.getMinute(this)
-            )
-            briefBtn.text = "每日晨报：$timeStr"
-        } else {
-            briefBtn.text = "每日晨报：未开启"
-        }
-    }
-
-    private fun runWithNotificationPermission(action: () -> Unit) {
-        if (MorningBriefScheduler.hasNotificationPermission(this)) {
-            action()
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pendingBriefAction = action
-            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    private fun showMorningBriefDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_morning_brief, null)
-        val statusTv = dialogView.findViewById<TextView>(R.id.dialog_brief_status_tv)
-        val toggleSwitch = dialogView.findViewById<SwitchCompat>(R.id.dialog_brief_switch)
-        val timeRow = dialogView.findViewById<LinearLayout>(R.id.dialog_brief_time_row)
-        val timeTv = dialogView.findViewById<TextView>(R.id.dialog_brief_time_tv)
-        val previewBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_preview_btn)
-        val doneBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_done_btn)
-
-        fun refreshDialogState() {
-            val enabled = MorningBriefPrefs.isEnabled(this)
-            val timeStr = MorningBriefPrefs.formatTime(
-                MorningBriefPrefs.getHour(this),
-                MorningBriefPrefs.getMinute(this)
-            )
-            toggleSwitch.isChecked = enabled
-            statusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
-            timeTv.text = "$timeStr  >"
-        }
-
-        refreshDialogState()
-
-        val dialog = AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
-            .setView(dialogView)
-            .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-
-        toggleSwitch.setOnClickListener {
-            val wantEnable = toggleSwitch.isChecked
-            if (wantEnable) {
-                // 先回退到真实状态，等权限授予后再打开
-                toggleSwitch.isChecked = false
-                runWithNotificationPermission {
-                    MorningBriefPrefs.setEnabled(this, true)
-                    MorningBriefScheduler.createNotificationChannel(this)
-                    MorningBriefScheduler.scheduleDaily(this)
-                    refreshDialogState()
-                    updateBriefButtonText()
-                    val timeStr = MorningBriefPrefs.formatTime(
-                        MorningBriefPrefs.getHour(this),
-                        MorningBriefPrefs.getMinute(this)
-                    )
-                    Toast.makeText(this, "已开启每日 $timeStr 晨报提醒", Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                MorningBriefPrefs.setEnabled(this, false)
-                MorningBriefScheduler.cancel(this)
-                refreshDialogState()
-                updateBriefButtonText()
-                Toast.makeText(this, "已关闭每日晨报提醒", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        timeRow.setOnClickListener {
-            val curHour = MorningBriefPrefs.getHour(this)
-            val curMinute = MorningBriefPrefs.getMinute(this)
-            AlmanacTimePickerDialog(
-                this,
-                curHour,
-                curMinute
-            ) { selectedHour, selectedMinute ->
-                MorningBriefPrefs.setTime(this, selectedHour, selectedMinute)
-                if (MorningBriefPrefs.isEnabled(this)) {
-                    MorningBriefScheduler.scheduleDaily(this)
-                }
-                refreshDialogState()
-                updateBriefButtonText()
-                val formatted = MorningBriefPrefs.formatTime(selectedHour, selectedMinute)
-                Toast.makeText(this, "提醒时间已设为 $formatted", Toast.LENGTH_SHORT).show()
-            }.show()
-        }
-
-        previewBtn.setOnClickListener {
-            runWithNotificationPermission {
-                MorningBriefScheduler.showNotification(this, WidgetDataStore.load(this))
-                Toast.makeText(this, "已发送预览通知", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        doneBtn.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.show()
     }
 
     // ===== MainContract.MainView implementations =====
@@ -504,13 +434,13 @@ class MainActivity : AppCompatActivity(), View.OnClickListener, MainContract.Mai
         val resultBean = bean.result
         val yangliArr = resultBean.yangli?.split("-") ?: return
         if (yangliArr.size < 3) return
-        val week = getWeek(
-            yangliArr[0].toIntOrNull() ?: return,
-            yangliArr[1].toIntOrNull() ?: return,
-            yangliArr[2].toIntOrNull() ?: return
-        )
+        val y = yangliArr[0].toIntOrNull() ?: return
+        val m = yangliArr[1].toIntOrNull() ?: return
+        val d = yangliArr[2].toIntOrNull() ?: return
+        val week = getWeek(y, m, d)
+        updateDateDecorations(y, m, d, resultBean.yinli)
         yinliTv.text = "农历 ${resultBean.yinli} (阴历)"
-        yangliTv.text = "公历 ${yangliArr[0]}年${yangliArr[1]}月${yangliArr[2]}日 $week(阳历)"
+        yangliTv.text = "${yangliArr[0]}年${yangliArr[1]}月${yangliArr[2]}日 $week"
         dayTv.text = yangliArr[2]
         weekTv.text = week
         baijiTv.text = "彭祖百忌：${resultBean.baiji}"

@@ -76,6 +76,13 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
             // 留空，交由 applyFilterAndSearch 统一展示空态
         }
 
+        val initialFilterName = intent.getStringExtra(EXTRA_INITIAL_FILTER)
+        if (!initialFilterName.isNullOrBlank()) {
+            HistoryFilter.values().firstOrNull { it.name == initialFilterName }?.let {
+                currentFilter = it
+            }
+        }
+
         searchEt.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -181,5 +188,9 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
             dp.toFloat(),
             resources.displayMetrics
         ).toInt()
+    }
+
+    companion object {
+        const val EXTRA_INITIAL_FILTER = "extra_initial_filter"
     }
 }

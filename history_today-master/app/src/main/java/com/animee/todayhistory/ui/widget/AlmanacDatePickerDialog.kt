@@ -10,12 +10,12 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.Window
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
 import com.animee.todayhistory.util.CalendarGridHelper
+import com.animee.todayhistory.util.SolarTermAndFestivalHelper
 import java.util.Calendar
 
 /**
@@ -47,6 +47,7 @@ class AlmanacDatePickerDialog(
     private val selectedInfoTv: TextView
     private val gridContainer: LinearLayout
     private val cellViews = ArrayList<TextView>(42)
+    private val subLabelViews = ArrayList<TextView>(42)
 
     private val fireRed = ContextCompat.getColor(context, R.color.fireRed)
     private val textPrimary = Color.parseColor("#3E2E23")
@@ -117,11 +118,13 @@ class AlmanacDatePickerDialog(
     }
 
     private fun buildGridCells() {
-        val cellSizePx = dpToPx(36)
+        val cellSizePx = dpToPx(32)
         val rowPaddingPx = dpToPx(2)
+        val labelTopMarginPx = dpToPx(1)
 
         gridContainer.removeAllViews()
         cellViews.clear()
+        subLabelViews.clear()
 
         for (row in 0 until 6) {
             val rowLayout = LinearLayout(context).apply {
@@ -133,17 +136,32 @@ class AlmanacDatePickerDialog(
                 setPadding(0, rowPaddingPx, 0, rowPaddingPx)
             }
             for (col in 0 until 7) {
-                val cellWrapper = FrameLayout(context).apply {
+                val cellWrapper = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 val tv = TextView(context).apply {
-                    layoutParams = FrameLayout.LayoutParams(cellSizePx, cellSizePx, Gravity.CENTER)
+                    layoutParams = LinearLayout.LayoutParams(cellSizePx, cellSizePx)
                     gravity = Gravity.CENTER
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 }
+                val subTv = TextView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = labelTopMarginPx
+                    }
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+                }
                 cellWrapper.addView(tv)
+                cellWrapper.addView(subTv)
                 rowLayout.addView(cellWrapper)
                 cellViews.add(tv)
+                subLabelViews.add(subTv)
             }
             gridContainer.addView(rowLayout)
         }
@@ -157,7 +175,16 @@ class AlmanacDatePickerDialog(
         for (i in cells.indices) {
             val cell = cells[i]
             val tv = cellViews[i]
+            val subTv = subLabelViews[i]
             tv.text = cell.day.toString()
+
+            val shortLabel = SolarTermAndFestivalHelper.getShortCalendarLabel(cell.year, cell.month, cell.day)
+            if (shortLabel != null) {
+                subTv.text = shortLabel
+                subTv.setTextColor(if (cell.isCurrentMonth) fireRed else textMuted)
+            } else {
+                subTv.text = ""
+            }
 
             val isSelected = cell.year == selectedYear &&
                 cell.month == selectedMonth &&
@@ -190,7 +217,7 @@ class AlmanacDatePickerDialog(
                 }
             }
 
-            tv.setOnClickListener {
+            val clickListener = android.view.View.OnClickListener {
                 selectedYear = cell.year
                 selectedMonth = cell.month
                 selectedDay = cell.day
@@ -200,6 +227,8 @@ class AlmanacDatePickerDialog(
                 }
                 renderCalendar()
             }
+            tv.setOnClickListener(clickListener)
+            (tv.parent as? android.view.View)?.setOnClickListener(clickListener)
         }
     }
 
@@ -210,7 +239,9 @@ class AlmanacDatePickerDialog(
         }
         val weeks = arrayOf("星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六")
         val weekStr = weeks[(cal.get(Calendar.DAY_OF_WEEK) - 1).coerceIn(0, 6)]
-        return "已选：${selectedYear}年${selectedMonth}月${selectedDay}日 $weekStr"
+        val tag = SolarTermAndFestivalHelper.getShortCalendarLabel(selectedYear, selectedMonth, selectedDay)
+        val suffix = if (tag != null) " · $tag" else ""
+        return "已选：${selectedYear}年${selectedMonth}月${selectedDay}日 $weekStr$suffix"
     }
 
     private fun dpToPx(dp: Int): Int {
