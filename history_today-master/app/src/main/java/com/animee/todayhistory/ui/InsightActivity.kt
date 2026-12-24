@@ -131,13 +131,15 @@ class InsightActivity : ComponentActivity() {
 }
 
 @Composable
-private fun InsightScreen(
+internal fun InsightScreen(
     dateLabel: String,
     yinli: String,
     oneLiner: String,
     cards: List<InsightCardData>,
     events: List<HistoryBean.ResultBean>,
     initialTab: Int,
+    showBackButton: Boolean = true,
+    bottomPaddingDp: Int = 28,
     onBack: () -> Unit,
     onOpenEventDetail: (eventId: String, eventDate: String?) -> Unit
 ) {
@@ -155,16 +157,18 @@ private fun InsightScreen(
                 .height(50.dp)
                 .padding(horizontal = 8.dp)
         ) {
-            Text(
-                text = "‹ 返回",
-                color = FireRed,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .clickable { onBack() }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
+            if (showBackButton) {
+                Text(
+                    text = "‹ 返回",
+                    color = FireRed,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .clickable { onBack() }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            }
             Text(
                 text = "趣味解读",
                 color = InkDark,
@@ -210,11 +214,13 @@ private fun InsightScreen(
                 dateLabel = dateLabel,
                 yinli = yinli,
                 oneLiner = oneLiner,
-                cards = cards
+                cards = cards,
+                bottomPaddingDp = bottomPaddingDp
             )
         } else {
             QuizTab(
                 events = events,
+                bottomPaddingDp = bottomPaddingDp,
                 onOpenEventDetail = onOpenEventDetail
             )
         }
@@ -253,11 +259,12 @@ private fun PlainTalkTab(
     dateLabel: String,
     yinli: String,
     oneLiner: String,
-    cards: List<InsightCardData>
+    cards: List<InsightCardData>,
+    bottomPaddingDp: Int
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPaddingDp.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -396,6 +403,7 @@ private fun ExpandableInsightCard(card: InsightCardData) {
 @Composable
 private fun QuizTab(
     events: List<HistoryBean.ResultBean>,
+    bottomPaddingDp: Int,
     onOpenEventDetail: (eventId: String, eventDate: String?) -> Unit
 ) {
     var roundSeed by remember { mutableIntStateOf(0) }
@@ -427,7 +435,7 @@ private fun QuizTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPaddingDp.dp)
     ) {
         item {
             if (finished) {

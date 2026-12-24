@@ -224,11 +224,13 @@ class MineActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MineScreen(
+internal fun MineScreen(
     streakDays: Int,
     totalDays: Int,
     favCount: Int,
     briefSummary: String,
+    showBackButton: Boolean = true,
+    bottomPaddingDp: Int = 16,
     onBack: () -> Unit,
     onOpenMyDay: () -> Unit,
     onOpenFavorites: () -> Unit,
@@ -245,16 +247,18 @@ private fun MineScreen(
                 .height(50.dp)
                 .padding(horizontal = 8.dp)
         ) {
-            Text(
-                text = "‹ 返回",
-                color = FireRed,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .clickable { onBack() }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
+            if (showBackButton) {
+                Text(
+                    text = "‹ 返回",
+                    color = FireRed,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .clickable { onBack() }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            }
             Text(
                 text = "我的",
                 color = InkDark,
@@ -269,7 +273,7 @@ private fun MineScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPaddingDp.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 打卡概览卡片

@@ -4,13 +4,10 @@
     android:layout_height="match_parent"
     android:background="@color/mainBg">
 
-    <ListView
-        android:id="@+id/main_lv"
+    <FrameLayout
+        android:id="@+id/main_fragment_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:divider="@null"
-        android:paddingBottom="92dp" />
+        android:layout_height="match_parent" />
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/main_bottom_nav"
