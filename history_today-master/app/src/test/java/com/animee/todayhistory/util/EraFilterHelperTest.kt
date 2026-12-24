@@ -14,6 +14,7 @@ class EraFilterHelperTest {
         assertEquals(-221, EraFilterHelper.parseYear("前221年3月1日"))
         assertEquals(1840, EraFilterHelper.parseYear("1840年6月28日"))
         assertEquals(1969, EraFilterHelper.parseYear("1969-07-20"))
+        assertEquals(null, EraFilterHelper.parseYear("5月3日"))
         assertEquals(null, EraFilterHelper.parseYear("未知日期"))
     }
 

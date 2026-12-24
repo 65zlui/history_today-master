@@ -28,7 +28,7 @@ object FavoritesStore {
     }
 
     fun getIds(context: Context): Set<String> {
-        return getAll(context).mapNotNull { it.e_id }.toSet()
+        return getAll(context).mapNotNull { it.e_id?.takeIf(String::isNotBlank) }.toSet()
     }
 
     fun isFavorite(context: Context, eventId: String?): Boolean {
@@ -40,7 +40,7 @@ object FavoritesStore {
      * 切换收藏状态，返回切换后的状态（true = 已收藏，false = 已取消）
      */
     fun toggle(context: Context, item: HistoryBean.ResultBean): Boolean {
-        val id = item.e_id ?: return false
+        val id = item.e_id?.takeIf { it.isNotBlank() } ?: return false
         val current = getAll(context).toMutableList()
         val existingIndex = current.indexOfFirst { it.e_id == id }
         val nowFavorited = if (existingIndex >= 0) {

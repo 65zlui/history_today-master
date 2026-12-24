@@ -4,6 +4,7 @@ import com.animee.todayhistory.bean.HistoryBean
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
@@ -108,7 +109,7 @@ object MyDayHelper {
     }
 
     private fun startOfDayMillis(year: Int, month: Int, day: Int): Long {
-        val cal = Calendar.getInstance().apply {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)
@@ -118,7 +119,7 @@ object MyDayHelper {
     }
 
     private fun safeDateMillis(year: Int, month: Int, day: Int): Long {
-        val temp = Calendar.getInstance().apply {
+        val temp = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)

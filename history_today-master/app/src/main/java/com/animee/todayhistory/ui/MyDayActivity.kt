@@ -8,9 +8,6 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
-import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -21,36 +18,22 @@ import com.animee.todayhistory.MainPresenter
 import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.data.MyDayPrefs
+import com.animee.todayhistory.databinding.ActivityMyDayBinding
+import com.animee.todayhistory.databinding.DialogSaveSpecialDayBinding
 import com.animee.todayhistory.network.RetrofitClient
 import com.animee.todayhistory.ui.widget.AlmanacDatePickerDialog
 import com.animee.todayhistory.util.MyDayHelper
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * 「我的那一天」生日 / 纪念日专属页面
  */
 class MyDayActivity : AppCompatActivity() {
 
-    private lateinit var savedScroll: HorizontalScrollView
-    private lateinit var savedContainer: LinearLayout
-    private lateinit var labelTv: TextView
-    private lateinit var dateTv: TextView
-    private lateinit var prefixTv: TextView
-    private lateinit var daysTv: TextView
-    private lateinit var daysUnitTv: TextView
-    private lateinit var anniversaryTv: TextView
-
-    private lateinit var nongliTv: TextView
-    private lateinit var wuxingTv: TextView
-    private lateinit var yiTv: TextView
-    private lateinit var jiTv: TextView
-
-    private lateinit var eventsTitleTv: TextView
-    private lateinit var eventsStatusTv: TextView
-    private lateinit var eventsContainer: LinearLayout
-
+    private lateinit var binding: ActivityMyDayBinding
     private val apiService = RetrofitClient.getApiService()
     private val compositeDisposable = CompositeDisposable()
 
@@ -64,7 +47,8 @@ class MyDayActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_my_day)
+        binding = ActivityMyDayBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         bindViews()
         initInitialDate()
@@ -73,7 +57,11 @@ class MyDayActivity : AppCompatActivity() {
         fetchDayData()
     }
 
+    private var activeDialog: android.app.Dialog? = null
+
     override fun onDestroy() {
+        activeDialog?.dismiss()
+        activeDialog = null
         super.onDestroy()
         if (!compositeDisposable.isDisposed) {
             compositeDisposable.dispose()
@@ -81,29 +69,11 @@ class MyDayActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        findViewById<ImageView>(R.id.my_day_back_iv).setOnClickListener { finish() }
-        findViewById<TextView>(R.id.my_day_add_btn).setOnClickListener { openDatePicker(forNewSave = true) }
-        findViewById<TextView>(R.id.my_day_pick_btn).setOnClickListener { openDatePicker(forNewSave = false) }
-        findViewById<TextView>(R.id.my_day_save_btn).setOnClickListener { showSaveDialog() }
-        findViewById<TextView>(R.id.my_day_share_btn).setOnClickListener { shareMyDay() }
-
-        savedScroll = findViewById(R.id.my_day_saved_scroll)
-        savedContainer = findViewById(R.id.my_day_saved_container)
-        labelTv = findViewById(R.id.my_day_label_tv)
-        dateTv = findViewById(R.id.my_day_date_tv)
-        prefixTv = findViewById(R.id.my_day_prefix_tv)
-        daysTv = findViewById(R.id.my_day_days_tv)
-        daysUnitTv = findViewById(R.id.my_day_days_unit_tv)
-        anniversaryTv = findViewById(R.id.my_day_anniversary_tv)
-
-        nongliTv = findViewById(R.id.my_day_nongli_tv)
-        wuxingTv = findViewById(R.id.my_day_wuxing_tv)
-        yiTv = findViewById(R.id.my_day_yi_tv)
-        jiTv = findViewById(R.id.my_day_ji_tv)
-
-        eventsTitleTv = findViewById(R.id.my_day_events_title_tv)
-        eventsStatusTv = findViewById(R.id.my_day_events_status_tv)
-        eventsContainer = findViewById(R.id.my_day_events_container)
+        binding.myDayBackIv.setOnClickListener { finish() }
+        binding.myDayAddBtn.setOnClickListener { openDatePicker(forNewSave = true) }
+        binding.myDayPickBtn.setOnClickListener { openDatePicker(forNewSave = false) }
+        binding.myDaySaveBtn.setOnClickListener { showSaveDialog() }
+        binding.myDayShareBtn.setOnClickListener { shareMyDay() }
     }
 
     private fun initInitialDate() {
@@ -126,7 +96,8 @@ class MyDayActivity : AppCompatActivity() {
     }
 
     private fun openDatePicker(forNewSave: Boolean) {
-        AlmanacDatePickerDialog(
+        activeDialog?.dismiss()
+        val dialog = AlmanacDatePickerDialog(
             this,
             selectedYear,
             selectedMonth,
@@ -146,30 +117,33 @@ class MyDayActivity : AppCompatActivity() {
                 renderHeroCard()
                 fetchDayData()
             }
-        }.show()
+        }
+        activeDialog = dialog
+        dialog.show()
     }
 
     private fun showSaveDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_save_special_day, null)
-        val dateHintTv = dialogView.findViewById<TextView>(R.id.save_day_date_tv)
-        val labelEt = dialogView.findViewById<EditText>(R.id.save_day_label_et)
-        val cancelBtn = dialogView.findViewById<TextView>(R.id.save_day_cancel_btn)
-        val confirmBtn = dialogView.findViewById<TextView>(R.id.save_day_confirm_btn)
+        val dialogBinding = DialogSaveSpecialDayBinding.inflate(LayoutInflater.from(this))
 
-        dateHintTv.text = "${selectedYear}年${selectedMonth}月${selectedDay}日 ${MyDayHelper.getWeekLabel(selectedYear, selectedMonth, selectedDay)}"
+        dialogBinding.dateStr = String.format(Locale.getDefault(), "%d年%d月%d日 %s", 
+            selectedYear, selectedMonth, selectedDay, 
+            MyDayHelper.getWeekLabel(selectedYear, selectedMonth, selectedDay))
+        
         if (activeSavedId != null) {
-            labelEt.setText(currentLabel)
-            labelEt.setSelection(currentLabel.length)
+            dialogBinding.saveDayLabelEt.setText(currentLabel)
+            dialogBinding.saveDayLabelEt.setSelection(currentLabel.length)
         }
 
+        activeDialog?.dismiss()
         val dialog = AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
-            .setView(dialogView)
+            .setView(dialogBinding.root)
             .create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        activeDialog = dialog
 
-        cancelBtn.setOnClickListener { dialog.dismiss() }
-        confirmBtn.setOnClickListener {
-            val label = labelEt.text?.toString()?.trim().orEmpty()
+        dialogBinding.saveDayCancelBtn.setOnClickListener { dialog.dismiss() }
+        dialogBinding.saveDayConfirmBtn.setOnClickListener {
+            val label = dialogBinding.saveDayLabelEt.text?.toString()?.trim().orEmpty()
             if (label.isEmpty()) {
                 Toast.makeText(this, "请输入一个名字", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -197,11 +171,11 @@ class MyDayActivity : AppCompatActivity() {
     private fun renderSavedChips() {
         val list = MyDayPrefs.getAll(this)
         if (list.isEmpty()) {
-            savedScroll.visibility = View.GONE
+            binding.myDaySavedScroll.visibility = View.GONE
             return
         }
-        savedScroll.visibility = View.VISIBLE
-        savedContainer.removeAllViews()
+        binding.myDaySavedScroll.visibility = View.VISIBLE
+        binding.myDaySavedContainer.removeAllViews()
         val fireRed = ContextCompat.getColor(this, R.color.fireRed)
         val padH = dpToPx(12)
         val padV = dpToPx(6)
@@ -236,7 +210,8 @@ class MyDayActivity : AppCompatActivity() {
                     fetchDayData()
                 }
                 setOnLongClickListener {
-                    AlertDialog.Builder(this@MyDayActivity, R.style.AlmanacDialogTheme)
+                    activeDialog?.dismiss()
+                    val deleteDialog = AlertDialog.Builder(this@MyDayActivity, R.style.AlmanacDialogTheme)
                         .setTitle("删除纪念日")
                         .setMessage("确定删除「${item.label}」吗？")
                         .setNegativeButton("取消", null)
@@ -247,64 +222,68 @@ class MyDayActivity : AppCompatActivity() {
                             renderHeroCard()
                             fetchDayData()
                         }
-                        .show()
+                        .create()
+                    activeDialog = deleteDialog
+                    deleteDialog.show()
                     true
                 }
             }
-            savedContainer.addView(chip)
+            binding.myDaySavedContainer.addView(chip)
         }
     }
 
     private fun renderHeroCard() {
-        labelTv.text = currentLabel
+        binding.label = currentLabel
         val week = MyDayHelper.getWeekLabel(selectedYear, selectedMonth, selectedDay)
-        dateTv.text = "${selectedYear}年${selectedMonth}月${selectedDay}日 $week"
+        binding.dateLabel = String.format(Locale.getDefault(), "%d年%d月%d日 %s", selectedYear, selectedMonth, selectedDay, week)
 
         val diff = MyDayHelper.daysSince(selectedYear, selectedMonth, selectedDay)
         when {
             diff > 0 -> {
-                prefixTv.text = "距今已过"
-                daysTv.text = MyDayHelper.formatDaysCount(diff)
-                daysUnitTv.visibility = View.VISIBLE
+                binding.prefix = "距今已过"
+                binding.daysCount = MyDayHelper.formatDaysCount(diff)
+                binding.showDaysUnit = true
             }
             diff == 0L -> {
-                prefixTv.text = "就在"
-                daysTv.text = "今天"
-                daysUnitTv.visibility = View.GONE
+                binding.prefix = "就在"
+                binding.daysCount = "今天"
+                binding.showDaysUnit = false
             }
             else -> {
-                prefixTv.text = "距离那天还有"
-                daysTv.text = MyDayHelper.formatDaysCount(diff)
-                daysUnitTv.visibility = View.VISIBLE
+                binding.prefix = "距离那天还有"
+                binding.daysCount = MyDayHelper.formatDaysCount(diff)
+                binding.showDaysUnit = true
             }
         }
 
         val untilNext = MyDayHelper.daysUntilNextAnniversary(selectedMonth, selectedDay)
         val years = MyDayHelper.fullYearsPassed(selectedYear, selectedMonth, selectedDay)
-        val yearText = if (diff > 0 && years > 0) "已满 ${years} 周年 · " else ""
-        anniversaryTv.text = if (untilNext == 0L) {
+        val yearText = if (diff > 0 && years > 0) "已满 $years 周年 · " else ""
+        binding.anniversaryInfo = if (untilNext == 0L) {
             "${yearText}就是今天，值得纪念！"
         } else {
             "${yearText}距下次纪念日还有 $untilNext 天"
         }
 
-        eventsTitleTv.text = "${selectedYear}年 · ${selectedMonth}月${selectedDay}日 历史事件"
+        binding.eventsTitle = String.format(Locale.getDefault(), "%d年 · %d月%d日 历史事件", selectedYear, selectedMonth, selectedDay)
+        binding.executePendingBindings()
     }
 
     private fun fetchDayData() {
-        val dateStr = String.format("%04d-%02d-%02d", selectedYear, selectedMonth, selectedDay)
-        val historyDateStr = "$selectedMonth/$selectedDay"
+        compositeDisposable.clear()
+        val dateStr = String.format(Locale.getDefault(), "%04d-%02d-%02d", selectedYear, selectedMonth, selectedDay)
+        val historyDateStr = String.format(Locale.getDefault(), "%d/%d", selectedMonth, selectedDay)
 
-        nongliTv.text = "正在查询当天黄历..."
-        wuxingTv.text = ""
-        yiTv.text = ""
-        jiTv.text = ""
+        binding.nongli = "正在查询当天黄历..."
+        binding.wuxingInfo = ""
+        binding.yi = ""
+        binding.ji = ""
         latestNongli = ""
 
-        eventsStatusTv.visibility = View.VISIBLE
-        eventsStatusTv.text = "正在翻阅史料..."
-        eventsContainer.removeAllViews()
+        binding.eventsStatus = "正在翻阅史料..."
+        binding.myDayEventsContainer.removeAllViews()
         latestSameYearCount = 0
+        binding.executePendingBindings()
 
         val huangLiDisposable = apiService.getLaoHuangli(dateStr, MainPresenter.LAOHUANGLI_KEY)
             .observeOn(AndroidSchedulers.mainThread())
@@ -313,16 +292,18 @@ class MyDayActivity : AppCompatActivity() {
                     val r = bean.result
                     if (bean.error_code == 0 && r != null) {
                         latestNongli = r.yinli.orEmpty()
-                        nongliTv.text = "农历 ${r.yinli.orEmpty()}"
-                        wuxingTv.text = "五行：${r.wuxing.orEmpty()}  ·  冲煞：${r.chongsha.orEmpty()}"
-                        yiTv.text = "宜：${r.yi.orEmpty().ifBlank { "无" }}"
-                        jiTv.text = "忌：${r.ji.orEmpty().ifBlank { "无" }}"
+                        binding.nongli = "农历 ${r.yinli.orEmpty()}"
+                        binding.wuxingInfo = String.format(Locale.getDefault(), "五行：%s  ·  冲煞：%s", r.wuxing.orEmpty(), r.chongsha.orEmpty())
+                        binding.yi = r.yi.orEmpty().ifBlank { "无" }
+                        binding.ji = r.ji.orEmpty().ifBlank { "无" }
                     } else {
-                        nongliTv.text = "该日期暂无老黄历数据（接口年份范围有限）"
+                        binding.nongli = "该日期暂无老黄历数据（接口年份范围有限）"
                     }
+                    binding.executePendingBindings()
                 },
                 {
-                    nongliTv.text = "老黄历加载失败，请稍后重试"
+                    binding.nongli = "老黄历加载失败，请稍后重试"
+                    binding.executePendingBindings()
                 }
             )
         compositeDisposable.add(huangLiDisposable)
@@ -333,19 +314,19 @@ class MyDayActivity : AppCompatActivity() {
                 { bean ->
                     val list = bean.result.orEmpty()
                     if (bean.error_code != 0 || list.isEmpty()) {
-                        eventsStatusTv.visibility = View.VISIBLE
-                        eventsStatusTv.text = "未找到该日期的历史事件"
+                        binding.eventsStatus = "未找到该日期的历史事件"
+                        binding.executePendingBindings()
                         return@subscribe
                     }
 
                     val (sameYear, others) = MyDayHelper.splitBySameYear(list, selectedYear)
                     latestSameYearCount = sameYear.size
-                    eventsStatusTv.visibility = View.VISIBLE
-                    eventsStatusTv.text = if (sameYear.isNotEmpty()) {
-                        "发现 ${sameYear.size} 件与你「同年今日」的历史事件"
+                    binding.eventsStatus = if (sameYear.isNotEmpty()) {
+                        String.format(Locale.getDefault(), "发现 %d 件与你「同年今日」的历史事件", sameYear.size)
                     } else {
-                        "暂未收录 ${selectedYear} 年当天的事件，为你展示同月同日的 ${others.size} 件大事"
+                        String.format(Locale.getDefault(), "暂未收录 %d 年当天的事件，为你展示同月同日的 %d 件大事", selectedYear, others.size)
                     }
+                    binding.executePendingBindings()
 
                     val ordered = mutableListOf<Pair<HistoryBean.ResultBean, Boolean>>()
                     sameYear.forEach { ordered.add(it to true) }
@@ -353,15 +334,15 @@ class MyDayActivity : AppCompatActivity() {
                     renderEventCards(ordered)
                 },
                 {
-                    eventsStatusTv.visibility = View.VISIBLE
-                    eventsStatusTv.text = "历史事件加载失败，请稍后重试"
+                    binding.eventsStatus = "历史事件加载失败，请稍后重试"
+                    binding.executePendingBindings()
                 }
             )
         compositeDisposable.add(historyDisposable)
     }
 
     private fun renderEventCards(items: List<Pair<HistoryBean.ResultBean, Boolean>>) {
-        eventsContainer.removeAllViews()
+        binding.myDayEventsContainer.removeAllViews()
         val fireRed = ContextCompat.getColor(this, R.color.fireRed)
         val padH = dpToPx(12)
         val padV = dpToPx(10)
@@ -427,20 +408,20 @@ class MyDayActivity : AppCompatActivity() {
 
             card.addView(topRow)
             card.addView(titleView)
-            eventsContainer.addView(card)
+            binding.myDayEventsContainer.addView(card)
         }
     }
 
     private fun shareMyDay() {
         val diff = MyDayHelper.daysSince(selectedYear, selectedMonth, selectedDay)
         val spanLine = when {
-            diff > 0 -> "距今已过 ${MyDayHelper.formatDaysCount(diff)} 天"
+            diff > 0 -> String.format(Locale.getDefault(), "距今已过 %s 天", MyDayHelper.formatDaysCount(diff))
             diff == 0L -> "就在今天"
-            else -> "距离那天还有 ${MyDayHelper.formatDaysCount(diff)} 天"
+            else -> String.format(Locale.getDefault(), "距离那天还有 %s 天", MyDayHelper.formatDaysCount(diff))
         }
         val text = buildString {
             append("【我的那一天 · $currentLabel】\n")
-            append("${selectedYear}年${selectedMonth}月${selectedDay}日 ")
+            append(String.format(Locale.getDefault(), "%d年%d月%d日 ", selectedYear, selectedMonth, selectedDay))
             append(MyDayHelper.getWeekLabel(selectedYear, selectedMonth, selectedDay))
             if (latestNongli.isNotEmpty()) append("（农历 $latestNongli）")
             append("\n$spanLine")

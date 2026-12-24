@@ -7,14 +7,11 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.SwitchCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.animee.todayhistory.R
 import com.animee.todayhistory.data.CheckInStore
 import com.animee.todayhistory.data.FavoritesStore
+import com.animee.todayhistory.databinding.DialogMorningBriefBinding
 import com.animee.todayhistory.reminder.MorningBriefPrefs
 import com.animee.todayhistory.reminder.MorningBriefScheduler
 import com.animee.todayhistory.ui.widget.AlmanacTimePickerDialog
@@ -70,6 +68,8 @@ class MineActivity : ComponentActivity() {
     private var totalDaysState by mutableStateOf(0)
     private var favCountState by mutableStateOf(0)
 
+    private var briefDialog: AlertDialog? = null
+    private var timePickerDialog: AlmanacTimePickerDialog? = null
     private var pendingBriefAction: (() -> Unit)? = null
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -114,6 +114,15 @@ class MineActivity : ComponentActivity() {
         refreshState()
     }
 
+    override fun onDestroy() {
+        timePickerDialog?.dismiss()
+        timePickerDialog = null
+        briefDialog?.dismiss()
+        briefDialog = null
+        pendingBriefAction = null
+        super.onDestroy()
+    }
+
     private fun refreshState() {
         val checkIn = CheckInStore.getState(this)
         streakDaysState = checkIn.streakDays
@@ -140,13 +149,7 @@ class MineActivity : ComponentActivity() {
     }
 
     private fun showMorningBriefDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_morning_brief, null)
-        val statusTv = dialogView.findViewById<TextView>(R.id.dialog_brief_status_tv)
-        val toggleSwitch = dialogView.findViewById<SwitchCompat>(R.id.dialog_brief_switch)
-        val timeRow = dialogView.findViewById<LinearLayout>(R.id.dialog_brief_time_row)
-        val timeTv = dialogView.findViewById<TextView>(R.id.dialog_brief_time_tv)
-        val previewBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_preview_btn)
-        val doneBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_done_btn)
+        val binding = DialogMorningBriefBinding.inflate(LayoutInflater.from(this))
 
         fun refreshDialogState() {
             val enabled = MorningBriefPrefs.isEnabled(this)
@@ -154,23 +157,25 @@ class MineActivity : ComponentActivity() {
                 MorningBriefPrefs.getHour(this),
                 MorningBriefPrefs.getMinute(this)
             )
-            toggleSwitch.isChecked = enabled
-            statusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
-            timeTv.text = "$timeStr  >"
+            binding.dialogBriefSwitch.isChecked = enabled
+            binding.dialogBriefStatusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
+            binding.dialogBriefTimeTv.text = "$timeStr  >"
             refreshState()
         }
 
         refreshDialogState()
 
+        briefDialog?.dismiss()
         val dialog = AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
-            .setView(dialogView)
+            .setView(binding.root)
             .create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        briefDialog = dialog
 
-        toggleSwitch.setOnClickListener {
-            val wantEnable = toggleSwitch.isChecked
+        binding.dialogBriefSwitch.setOnClickListener {
+            val wantEnable = binding.dialogBriefSwitch.isChecked
             if (wantEnable) {
-                toggleSwitch.isChecked = false
+                binding.dialogBriefSwitch.isChecked = false
                 runWithNotificationPermission {
                     MorningBriefPrefs.setEnabled(this, true)
                     MorningBriefScheduler.createNotificationChannel(this)
@@ -190,10 +195,11 @@ class MineActivity : ComponentActivity() {
             }
         }
 
-        timeRow.setOnClickListener {
+        binding.dialogBriefTimeRow.setOnClickListener {
             val curHour = MorningBriefPrefs.getHour(this)
             val curMinute = MorningBriefPrefs.getMinute(this)
-            AlmanacTimePickerDialog(
+            timePickerDialog?.dismiss()
+            val picker = AlmanacTimePickerDialog(
                 this,
                 curHour,
                 curMinute
@@ -205,17 +211,19 @@ class MineActivity : ComponentActivity() {
                 refreshDialogState()
                 val formatted = MorningBriefPrefs.formatTime(selectedHour, selectedMinute)
                 Toast.makeText(this, "提醒时间已设为 $formatted", Toast.LENGTH_SHORT).show()
-            }.show()
+            }
+            timePickerDialog = picker
+            picker.show()
         }
 
-        previewBtn.setOnClickListener {
+        binding.dialogBriefPreviewBtn.setOnClickListener {
             runWithNotificationPermission {
                 MorningBriefScheduler.showNotification(this, WidgetDataStore.load(this))
                 Toast.makeText(this, "已发送预览通知", Toast.LENGTH_SHORT).show()
             }
         }
 
-        doneBtn.setOnClickListener {
+        binding.dialogBriefDoneBtn.setOnClickListener {
             dialog.dismiss()
         }
 

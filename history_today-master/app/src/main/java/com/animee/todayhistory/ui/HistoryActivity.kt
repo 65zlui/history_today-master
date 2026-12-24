@@ -9,10 +9,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
-import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -20,18 +17,13 @@ import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.data.FavoritesStore
+import com.animee.todayhistory.databinding.ActivityHistoryBinding
 import com.animee.todayhistory.util.EraFilterHelper
 import com.animee.todayhistory.util.EraFilterHelper.HistoryFilter
 
 class HistoryActivity : AppCompatActivity(), View.OnClickListener {
 
-    private lateinit var emptyTv: TextView
-    private lateinit var historyLv: ListView
-    private lateinit var backIv: ImageView
-    private lateinit var countTv: TextView
-    private lateinit var searchEt: EditText
-    private lateinit var clearSearchBtn: TextView
-    private lateinit var filterContainer: LinearLayout
+    private lateinit var binding: ActivityHistoryBinding
 
     private val allSourceDatas = mutableListOf<HistoryBean.ResultBean>()
     private val mDatas = mutableListOf<HistoryBean.ResultBean>()
@@ -43,27 +35,24 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_history)
+        binding = ActivityHistoryBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        emptyTv = findViewById(R.id.history_tv)
-        historyLv = findViewById(R.id.history_lv)
-        backIv = findViewById(R.id.history_iv_back)
-        countTv = findViewById(R.id.history_count_tv)
-        searchEt = findViewById(R.id.history_search_et)
-        clearSearchBtn = findViewById(R.id.history_search_clear_btn)
-        filterContainer = findViewById(R.id.history_filter_container)
-
-        backIv.setOnClickListener(this)
-        clearSearchBtn.setOnClickListener {
-            searchEt.setText("")
+        binding.historyIvBack.setOnClickListener(this)
+        binding.historySearchClearBtn.setOnClickListener {
+            binding.historySearchEt.setText("")
         }
 
         adapter = HistoryAdapter(this, mDatas) { item ->
+            if (item.e_id.isNullOrBlank()) {
+                Toast.makeText(this, "缺少事件编号，无法收藏", Toast.LENGTH_SHORT).show()
+                return@HistoryAdapter
+            }
             val nowFav = FavoritesStore.toggle(this, item)
             Toast.makeText(this, if (nowFav) "已加入收藏" else "已取消收藏", Toast.LENGTH_SHORT).show()
             applyFilterAndSearch()
         }
-        historyLv.adapter = adapter
+        binding.historyLv.adapter = adapter
 
         try {
             val bundle = intent.extras
@@ -83,12 +72,12 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
             }
         }
 
-        searchEt.addTextChangedListener(object : TextWatcher {
+        binding.historySearchEt.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 currentQuery = s?.toString().orEmpty()
-                clearSearchBtn.visibility = if (currentQuery.isNotEmpty()) View.VISIBLE else View.GONE
+                binding.historySearchClearBtn.visibility = if (currentQuery.isNotEmpty()) View.VISIBLE else View.GONE
                 applyFilterAndSearch()
             }
         })
@@ -96,7 +85,7 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
         renderFilterChips()
         applyFilterAndSearch()
 
-        historyLv.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
+        binding.historyLv.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
             if (position in mDatas.indices) {
                 val intent = Intent(this, HistoryDescActivity::class.java)
                 intent.putExtra("hisId", mDatas[position].e_id)
@@ -113,7 +102,7 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
     }
 
     private fun renderFilterChips() {
-        filterContainer.removeAllViews()
+        binding.historyFilterContainer.removeAllViews()
         val fireRed = ContextCompat.getColor(this, R.color.fireRed)
         val padH = dpToPx(14)
         val padV = dpToPx(6)
@@ -144,13 +133,13 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
                     }
                 }
             }
-            filterContainer.addView(chip)
+            binding.historyFilterContainer.addView(chip)
         }
     }
 
     private fun applyFilterAndSearch() {
         val favorites = FavoritesStore.getAll(this)
-        val favoriteIds = favorites.mapNotNull { it.e_id }.toSet()
+        val favoriteIds = favorites.mapNotNull { it.e_id?.takeIf(String::isNotBlank) }.toSet()
         val filtered = EraFilterHelper.filterList(
             source = allSourceDatas,
             favorites = favorites,
@@ -162,22 +151,22 @@ class HistoryActivity : AppCompatActivity(), View.OnClickListener {
         mDatas.addAll(filtered)
         adapter.setFavoriteIds(favoriteIds)
 
-        countTv.text = "共 ${mDatas.size} 条"
+        // DataBinding: 设置变量
+        binding.countText = "共 ${mDatas.size} 条"
+        binding.isEmpty = mDatas.isEmpty()
         if (mDatas.isEmpty()) {
-            emptyTv.visibility = View.VISIBLE
-            emptyTv.text = when {
+            binding.emptyText = when {
                 currentQuery.isNotBlank() -> "未找到与「$currentQuery」相关的事件"
                 currentFilter == HistoryFilter.FAVORITES -> "还没有收藏的历史事件\n点击卡片右侧 ☆ 即可收藏"
                 currentFilter != HistoryFilter.ALL -> "当前年代分类下暂无历史事件"
                 else -> "暂无数据"
             }
-        } else {
-            emptyTv.visibility = View.GONE
         }
+        binding.executePendingBindings()
     }
 
     override fun onClick(v: View?) {
-        if (v?.id == R.id.history_iv_back) {
+        if (v?.id == binding.historyIvBack.id) {
             finish()
         }
     }

@@ -11,9 +11,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
-import android.widget.HorizontalScrollView
-import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -28,6 +25,9 @@ import com.animee.todayhistory.bean.LaoHuangliBean
 import com.animee.todayhistory.bean.LaoHuangliHoursBean
 import com.animee.todayhistory.data.CheckInStore
 import com.animee.todayhistory.data.DailyDataCache
+import com.animee.todayhistory.databinding.FragmentHomeBinding
+import com.animee.todayhistory.databinding.ItemShichenChipBinding
+import com.animee.todayhistory.databinding.MainHeaderviewBinding
 import com.animee.todayhistory.network.RetrofitClient
 import com.animee.todayhistory.poster.PosterData
 import com.animee.todayhistory.poster.PosterPreviewDialog
@@ -53,7 +53,10 @@ import kotlin.math.abs
  */
 class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
 
-    private lateinit var mainLv: ListView
+    private var _binding: FragmentHomeBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var headerBinding: MainHeaderviewBinding
+
     private val mDatas = mutableListOf<HistoryBean.ResultBean>()
     private lateinit var adapter: HistoryAdapter
     private var presenter: MainPresenter? = null
@@ -64,39 +67,11 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
     var currentHuangLiBean: LaoHuangliBean? = null
         private set
 
-    // Header views
-    private lateinit var yinliTv: TextView
-    private lateinit var dayTv: TextView
-    private lateinit var weekTv: TextView
-    private lateinit var yangliTv: TextView
-    private lateinit var baijiTv: TextView
-    private lateinit var wuxingTv: TextView
-    private lateinit var chongshaTv: TextView
-    private lateinit var jishenTv: TextView
-    private lateinit var xiongshenTv: TextView
-    private lateinit var yiTv: TextView
-    private lateinit var jiTv: TextView
-    private lateinit var festivalTv: TextView
-    private lateinit var checkInTv: TextView
-    private lateinit var poetryTextTv: TextView
-    private lateinit var poetrySourceTv: TextView
-    private lateinit var errorBanner: LinearLayout
-    private lateinit var errorTv: TextView
-
     private lateinit var swipeDetector: GestureDetector
     private var hasHuangLiError = false
     private var hasHistoryError = false
     private var touchStartedInShichen = false
 
-    // Shichen timeline views
-    private lateinit var shichenSection: LinearLayout
-    private lateinit var shichenCurrentTagTv: TextView
-    private lateinit var shichenTitleTv: TextView
-    private lateinit var shichenDesTv: TextView
-    private lateinit var shichenYiTv: TextView
-    private lateinit var shichenJiTv: TextView
-    private lateinit var shichenScroll: HorizontalScrollView
-    private lateinit var shichenContainer: LinearLayout
     private val shichenList = mutableListOf<LaoHuangliHoursBean.ResultBean>()
     private var selectedShichenIndex = -1
     private var currentShichenIndex = -1
@@ -106,21 +81,23 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(R.layout.fragment_home, container, false)
+        _binding = FragmentHomeBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val ctx = requireContext()
 
-        mainLv = view.findViewById(R.id.main_lv)
-        adapter = HistoryAdapter(ctx, mDatas)
-        mainLv.adapter = adapter
+        adapter = HistoryAdapter(ctx, mDatas) { item ->
+            // 这里可以处理收藏逻辑，暂留
+        }
+        binding.mainLv.adapter = adapter
 
         addHeaderAndFooterView()
 
-        mainLv.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
-            val dataPosition = position - mainLv.headerViewsCount
+        binding.mainLv.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
+            val dataPosition = position - binding.mainLv.headerViewsCount
             if (dataPosition in mDatas.indices) {
                 val intent = Intent(ctx, HistoryDescActivity::class.java)
                 intent.putExtra("hisId", mDatas[dataPosition].e_id)
@@ -131,8 +108,8 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
 
         presenter = MainPresenter(this)
         val checkInState = CheckInStore.checkInToday(ctx)
-        checkInTv.text = "连续打卡 ${checkInState.streakDays} 天"
-        checkInTv.setOnClickListener {
+        headerBinding.mainHeaderTvCheckin.text = "连续打卡 ${checkInState.streakDays} 天"
+        headerBinding.mainHeaderTvCheckin.setOnClickListener {
             val s = CheckInStore.getState(requireContext())
             Toast.makeText(
                 requireContext(),
@@ -146,29 +123,31 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
         presenter?.onDestroy()
+        presenter = null
         posterDisposables.clear()
+        _binding = null
+        super.onDestroyView()
     }
 
     fun scrollToTop() {
-        if (::mainLv.isInitialized) {
-            mainLv.smoothScrollToPosition(0)
+        if (_binding != null) {
+            binding.mainLv.smoothScrollToPosition(0)
         }
     }
 
-    fun handleDispatchTouchEvent(ev: MotionEvent) {
-        if (!isAdded || !::swipeDetector.isInitialized) return
+    fun handleDispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (!isAdded || _binding == null || !::swipeDetector.isInitialized) return false
         if (ev.action == MotionEvent.ACTION_DOWN) {
             touchStartedInShichen = isTouchInsideShichen(ev)
         }
-        swipeDetector.onTouchEvent(ev)
+        return swipeDetector.onTouchEvent(ev)
     }
 
     private fun isTouchInsideShichen(ev: MotionEvent): Boolean {
-        if (!::shichenScroll.isInitialized || shichenScroll.visibility != View.VISIBLE) return false
+        if (!::headerBinding.isInitialized || headerBinding.mainHeaderShichenScroll.visibility != View.VISIBLE) return false
         val rect = Rect()
-        shichenScroll.getGlobalVisibleRect(rect)
+        headerBinding.mainHeaderShichenScroll.getGlobalVisibleRect(rect)
         return rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
     }
 
@@ -187,10 +166,11 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
                 val dx = e2.x - e1.x
                 val dy = e2.y - e1.y
                 if (abs(dx) > minSwipePx && abs(dx) > abs(dy) * 1.8f && abs(velocityX) > minVelocity) {
+                    val safeCtx = context ?: return false
                     val delta = if (dx < 0) 1 else -1
                     val (y, m, d) = MainModel.shiftDay(delta)
                     Toast.makeText(
-                        requireContext(),
+                        safeCtx,
                         String.format("%04d年%02d月%02d日", y, m, d),
                         Toast.LENGTH_SHORT
                     ).show()
@@ -203,54 +183,26 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
     }
 
     private fun addHeaderAndFooterView() {
-        val inflater = LayoutInflater.from(requireContext())
-        val headerView = inflater.inflate(R.layout.main_headerview, null)
-        initHeaderView(headerView)
-        mainLv.addHeaderView(headerView)
+        headerBinding = MainHeaderviewBinding.inflate(layoutInflater)
+        initHeaderListeners()
+        binding.mainLv.addHeaderView(headerBinding.root)
 
-        val footerView = inflater.inflate(R.layout.main_footer, null)
+        val footerView = layoutInflater.inflate(R.layout.main_footer, null)
         footerView.tag = "footer"
         footerView.setOnClickListener(this)
-        mainLv.addFooterView(footerView)
+        binding.mainLv.addFooterView(footerView)
     }
 
-    private fun initHeaderView(headerView: View) {
-        yinliTv = headerView.findViewById(R.id.main_header_tv_nongli)
-        dayTv = headerView.findViewById(R.id.main_header_tv_day)
-        weekTv = headerView.findViewById(R.id.main_header_tv_week)
-        yangliTv = headerView.findViewById(R.id.main_header_tv_yangli)
-        baijiTv = headerView.findViewById(R.id.main_header_tv_baiji)
-        wuxingTv = headerView.findViewById(R.id.main_header_tv_wuxing)
-        chongshaTv = headerView.findViewById(R.id.main_header_tv_chongsha)
-        jishenTv = headerView.findViewById(R.id.main_header_tv_jishen)
-        xiongshenTv = headerView.findViewById(R.id.main_header_tv_xiongshen)
-        yiTv = headerView.findViewById(R.id.main_header_tv_yi)
-        jiTv = headerView.findViewById(R.id.main_header_tv_ji)
-        festivalTv = headerView.findViewById(R.id.main_header_tv_festival)
-        checkInTv = headerView.findViewById(R.id.main_header_tv_checkin)
-        poetryTextTv = headerView.findViewById(R.id.main_header_poetry_text)
-        poetrySourceTv = headerView.findViewById(R.id.main_header_poetry_source)
-
-        headerView.findViewById<TextView>(R.id.main_header_btn_calendar).setOnClickListener {
+    private fun initHeaderListeners() {
+        headerBinding.mainHeaderBtnCalendar.setOnClickListener {
             popCalendarDialog()
         }
-        headerView.findViewById<TextView>(R.id.main_header_btn_poster).setOnClickListener {
+        headerBinding.mainHeaderBtnPoster.setOnClickListener {
             openPosterPreview()
         }
-        errorBanner = headerView.findViewById(R.id.main_header_error_banner)
-        errorTv = headerView.findViewById(R.id.main_header_error_tv)
-        headerView.findViewById<TextView>(R.id.main_header_retry_btn).setOnClickListener {
+        headerBinding.mainHeaderRetryBtn.setOnClickListener {
             loadCurrentDateData(forceRefresh = true)
         }
-
-        shichenSection = headerView.findViewById(R.id.main_header_shichen_section)
-        shichenCurrentTagTv = headerView.findViewById(R.id.main_header_shichen_current_tag)
-        shichenTitleTv = headerView.findViewById(R.id.main_header_shichen_title)
-        shichenDesTv = headerView.findViewById(R.id.main_header_shichen_des)
-        shichenYiTv = headerView.findViewById(R.id.main_header_shichen_yi)
-        shichenJiTv = headerView.findViewById(R.id.main_header_shichen_ji)
-        shichenScroll = headerView.findViewById(R.id.main_header_shichen_scroll)
-        shichenContainer = headerView.findViewById(R.id.main_header_shichen_container)
     }
 
     private fun loadCurrentDateData(forceRefresh: Boolean) {
@@ -294,28 +246,28 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
 
     private fun updateDateDecorations(year: Int, month: Int, day: Int, yinli: String?) {
         val quote = DailyPoetryHelper.quoteForDate(month, day)
-        poetryTextTv.text = quote.text
-        poetrySourceTv.text = "—— ${quote.source}"
+        headerBinding.mainHeaderPoetryText.text = quote.text
+        headerBinding.mainHeaderPoetrySource.text = "—— ${quote.source}"
 
         val tags = SolarTermAndFestivalHelper.getDayTags(year, month, day, yinli)
         if (tags.isNotEmpty()) {
-            festivalTv.text = tags.joinToString(" · ")
-            festivalTv.visibility = View.VISIBLE
+            headerBinding.mainHeaderTvFestival.text = tags.joinToString(" · ")
+            headerBinding.mainHeaderTvFestival.visibility = View.VISIBLE
         } else {
-            festivalTv.visibility = View.GONE
+            headerBinding.mainHeaderTvFestival.visibility = View.GONE
         }
     }
 
     private fun updateErrorBanner() {
         if (hasHuangLiError || hasHistoryError) {
-            errorBanner.visibility = View.VISIBLE
-            errorTv.text = when {
+            headerBinding.mainHeaderErrorBanner.visibility = View.VISIBLE
+            headerBinding.mainHeaderErrorTv.text = when {
                 hasHuangLiError && hasHistoryError -> "黄历与历史加载失败，请检查网络"
                 hasHuangLiError -> "老黄历加载失败，请重试"
                 else -> "历史事件加载失败，请重试"
             }
         } else {
-            errorBanner.visibility = View.GONE
+            headerBinding.mainHeaderErrorBanner.visibility = View.GONE
         }
     }
 
@@ -385,6 +337,7 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         }
 
         Toast.makeText(ctx, "正在生成海报…", Toast.LENGTH_SHORT).show()
+        posterDisposables.clear()
         posterDisposables.add(
             RetrofitClient.getApiService().getHistoryDesc(eventId, MainPresenter.HISTORY_KEY)
                 .subscribeOn(Schedulers.io())
@@ -401,8 +354,9 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
                 .onErrorReturn { Pair(null, null) }
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe { (content, photo) ->
-                    val safeCtx = context ?: return@subscribe
-                    PosterPreviewDialog(safeCtx, PosterRenderer.render(buildData(content), photo)).show()
+                    val act = activity ?: return@subscribe
+                    if (act.isFinishing || act.isDestroyed) return@subscribe
+                    PosterPreviewDialog(act, PosterRenderer.render(buildData(content), photo)).show()
                 }
         )
     }
@@ -427,19 +381,15 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         val y = yangliArr[0].toIntOrNull() ?: return
         val m = yangliArr[1].toIntOrNull() ?: return
         val d = yangliArr[2].toIntOrNull() ?: return
-        val week = getWeek(y, m, d)
+        val weekLabel = getWeek(y, m, d)
+        
+        // DataBinding: 设置变量，XML 会自动刷新大部分 UI
+        headerBinding.hl = resultBean
+        headerBinding.week = weekLabel
+        headerBinding.day = yangliArr[2]
+        headerBinding.executePendingBindings()
+
         updateDateDecorations(y, m, d, resultBean.yinli)
-        yinliTv.text = "农历 ${resultBean.yinli} (阴历)"
-        yangliTv.text = "${yangliArr[0]}年${yangliArr[1]}月${yangliArr[2]}日 $week"
-        dayTv.text = yangliArr[2]
-        weekTv.text = week
-        baijiTv.text = "彭祖百忌：${resultBean.baiji}"
-        wuxingTv.text = "五行：${resultBean.wuxing}"
-        chongshaTv.text = "冲煞：${resultBean.chongsha}"
-        jishenTv.text = "吉神宜趋：${resultBean.jishen}"
-        xiongshenTv.text = "凶神宜忌：${resultBean.xiongshen}"
-        yiTv.text = "宜：${resultBean.yi}"
-        jiTv.text = "忌：${resultBean.ji}"
 
         if (MainModel.isSelectedDateToday() && bean.error_code == 0) {
             WidgetDataStore.saveHuangLi(ctx, bean)
@@ -450,7 +400,7 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
 
     override fun getHuangLiError(throwable: Throwable) {
         Log.e("HomeFragment", "LaoHuangLi error", throwable)
-        if (!isAdded) return
+        if (_binding == null || !isAdded) return
         hasHuangLiError = true
         updateErrorBanner()
     }
@@ -484,7 +434,7 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
 
     override fun getHistoryError(throwable: Throwable) {
         Log.e("HomeFragment", "TodayInHistory error", throwable)
-        if (!isAdded) return
+        if (_binding == null || !isAdded) return
         hasHistoryError = true
         updateErrorBanner()
     }
@@ -493,14 +443,14 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         val ctx = context ?: return
         val list = bean.result
         if (bean.error_code != 0 || list.isNullOrEmpty()) {
-            shichenSection.visibility = View.GONE
+            headerBinding.mainHeaderShichenSection.visibility = View.GONE
             return
         }
         DailyDataCache.saveHuangLiHours(ctx, MainModel.getLaohuangliDate(), bean)
 
         shichenList.clear()
         shichenList.addAll(list)
-        shichenSection.visibility = View.VISIBLE
+        headerBinding.mainHeaderShichenSection.visibility = View.VISIBLE
 
         val isToday = ShichenHelper.isTodayDate(MainModel.getLaohuangliDate())
         currentShichenIndex = if (isToday) ShichenHelper.findCurrentShichenIndex(shichenList) else -1
@@ -509,12 +459,14 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         renderShichenChips()
         renderShichenDetail(selectedShichenIndex)
 
-        shichenScroll.post {
-            val targetView = shichenContainer.getChildAt(selectedShichenIndex)
+        val targetIndex = selectedShichenIndex
+        headerBinding.mainHeaderShichenScroll.post {
+            if (_binding == null || !isAdded) return@post
+            val targetView = headerBinding.mainHeaderShichenContainer.getChildAt(targetIndex)
             if (targetView != null) {
-                val scrollX = (targetView.left - (shichenScroll.width - targetView.width) / 2)
+                val scrollX = (targetView.left - (headerBinding.mainHeaderShichenScroll.width - targetView.width) / 2)
                     .coerceAtLeast(0)
-                shichenScroll.smoothScrollTo(scrollX, 0)
+                headerBinding.mainHeaderShichenScroll.smoothScrollTo(scrollX, 0)
             }
         }
     }
@@ -522,44 +474,40 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
     override fun getHuangLiHoursError(throwable: Throwable) {
         Log.e("HomeFragment", "HuangLiHours error", throwable)
         if (!isAdded) return
-        shichenSection.visibility = View.GONE
+        headerBinding.mainHeaderShichenSection.visibility = View.GONE
     }
 
     private fun renderShichenChips() {
         val ctx = context ?: return
-        val inflater = LayoutInflater.from(ctx)
-        shichenContainer.removeAllViews()
+        headerBinding.mainHeaderShichenContainer.removeAllViews()
         val fireRed = ContextCompat.getColor(ctx, R.color.fireRed)
 
         for (i in shichenList.indices) {
             val item = shichenList[i]
             val display = ShichenHelper.parseDisplay(item.hours)
-            val chip = inflater.inflate(R.layout.item_shichen_chip, shichenContainer, false)
-            val nameTv = chip.findViewById<TextView>(R.id.chip_shichen_name)
-            val timeTv = chip.findViewById<TextView>(R.id.chip_shichen_time)
-            val badgeTv = chip.findViewById<TextView>(R.id.chip_shichen_badge)
+            val chipBinding = ItemShichenChipBinding.inflate(layoutInflater, headerBinding.mainHeaderShichenContainer, false)
 
-            nameTv.text = display.name
-            timeTv.text = if (display.timeRange.isNotEmpty()) display.timeRange else item.hours.orEmpty()
+            chipBinding.chipShichenName.text = display.name
+            chipBinding.chipShichenTime.text = if (display.timeRange.isNotEmpty()) display.timeRange else item.hours.orEmpty()
 
             val isSelected = i == selectedShichenIndex
             val isCurrent = i == currentShichenIndex
-            chip.setBackgroundResource(
+            chipBinding.root.setBackgroundResource(
                 if (isSelected) R.drawable.shichen_chip_selected else R.drawable.shichen_chip_normal
             )
-            nameTv.setTextColor(if (isSelected) Color.WHITE else fireRed)
-            timeTv.setTextColor(if (isSelected) Color.parseColor("#FFF0DF") else Color.parseColor("#6D5A4B"))
-            badgeTv.visibility = if (isCurrent) View.VISIBLE else View.INVISIBLE
-            badgeTv.setTextColor(if (isSelected) Color.parseColor("#FFE4B5") else fireRed)
+            chipBinding.chipShichenName.setTextColor(if (isSelected) Color.WHITE else fireRed)
+            chipBinding.chipShichenTime.setTextColor(if (isSelected) Color.parseColor("#FFF0DF") else Color.parseColor("#6D5A4B"))
+            chipBinding.chipShichenBadge.visibility = if (isCurrent) View.VISIBLE else View.INVISIBLE
+            chipBinding.chipShichenBadge.setTextColor(if (isSelected) Color.parseColor("#FFE4B5") else fireRed)
 
-            chip.setOnClickListener {
+            chipBinding.root.setOnClickListener {
                 if (selectedShichenIndex != i) {
                     selectedShichenIndex = i
                     renderShichenChips()
                     renderShichenDetail(i)
                 }
             }
-            shichenContainer.addView(chip)
+            headerBinding.mainHeaderShichenContainer.addView(chipBinding.root)
         }
     }
 
@@ -567,12 +515,12 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
         val item = shichenList.getOrNull(index) ?: return
         val display = ShichenHelper.parseDisplay(item.hours)
         val rangeText = if (display.timeRange.isNotEmpty()) " ${display.timeRange}" else ""
-        shichenTitleTv.text = "${display.name}$rangeText"
-        shichenDesTv.text = if (!item.des.isNullOrBlank()) item.des else "暂无该时辰解释"
-        shichenYiTv.text = if (!item.yi.isNullOrBlank()) item.yi else "无"
-        shichenJiTv.text = if (!item.ji.isNullOrBlank()) item.ji else "无"
+        headerBinding.mainHeaderShichenTitle.text = "${display.name}$rangeText"
+        headerBinding.mainHeaderShichenDes.text = if (!item.des.isNullOrBlank()) item.des else "暂无该时辰解释"
+        headerBinding.mainHeaderShichenYi.text = if (!item.yi.isNullOrBlank()) item.yi else "无"
+        headerBinding.mainHeaderShichenJi.text = if (!item.ji.isNullOrBlank()) item.ji else "无"
 
-        shichenCurrentTagTv.text = when {
+        headerBinding.mainHeaderShichenCurrentTag.text = when {
             index == currentShichenIndex -> "当前时辰"
             currentShichenIndex >= 0 -> "点击时间条切换 · 高亮为当前"
             else -> "已选日期时辰"

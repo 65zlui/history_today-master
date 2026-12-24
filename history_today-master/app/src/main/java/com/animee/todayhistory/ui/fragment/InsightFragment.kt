@@ -50,7 +50,8 @@ class InsightFragment : Fragment() {
                         bottomPaddingDp = 104,
                         onBack = {},
                         onOpenEventDetail = { eventId, eventDate ->
-                            val detailIntent = Intent(requireContext(), HistoryDescActivity::class.java).apply {
+                            val ctx = context ?: return@InsightScreen
+                            val detailIntent = Intent(ctx, HistoryDescActivity::class.java).apply {
                                 putExtra("hisId", eventId)
                                 putExtra("hisDate", eventDate)
                             }

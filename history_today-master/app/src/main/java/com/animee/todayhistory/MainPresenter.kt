@@ -12,12 +12,18 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
 
     private val apiService = RetrofitClient.getApiService()
     private val compositeDisposable = CompositeDisposable()
+    private var huangLiDisposable: Disposable? = null
+    private var hoursDisposable: Disposable? = null
+    private var historyDisposable: Disposable? = null
 
     init {
-        MainModel.getTime()
+        if (MainModel.getLaohuangliDate().isEmpty()) {
+            MainModel.getTime()
+        }
     }
 
     override fun getHuangLi() {
+        huangLiDisposable?.dispose()
         val date = MainModel.getLaohuangliDate()
         val disposable = apiService.getLaoHuangli(date, LAOHUANGLI_KEY)
             .observeOn(AndroidSchedulers.mainThread())
@@ -25,10 +31,12 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
                 { bean -> mainView?.getHuangLiSuccess(bean) },
                 { throwable -> mainView?.getHuangLiError(throwable) }
             )
+        huangLiDisposable = disposable
         compositeDisposable.add(disposable)
     }
 
     override fun getHuangLiHours() {
+        hoursDisposable?.dispose()
         val date = MainModel.getLaohuangliDate()
         val disposable = apiService.getLaoHuangliHours(date, LAOHUANGLI_KEY)
             .observeOn(AndroidSchedulers.mainThread())
@@ -36,10 +44,12 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
                 { bean -> mainView?.getHuangLiHoursSuccess(bean) },
                 { throwable -> mainView?.getHuangLiHoursError(throwable) }
             )
+        hoursDisposable = disposable
         compositeDisposable.add(disposable)
     }
 
     override fun getHistory() {
+        historyDisposable?.dispose()
         val date = MainModel.getHistoryDate()
         val disposable = apiService.getTodayHistory(date, HISTORY_KEY)
             .observeOn(AndroidSchedulers.mainThread())
@@ -47,6 +57,7 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
                 { bean -> mainView?.getHistorySuccess(bean) },
                 { throwable -> mainView?.getHistoryError(throwable) }
             )
+        historyDisposable = disposable
         compositeDisposable.add(disposable)
     }
 

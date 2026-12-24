@@ -1,436 +1,463 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical" android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:paddingTop="14dp"
-    android:background="@color/mainBg">
-    <LinearLayout
-        android:id="@+id/main_header_top_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-        <TextView
-            android:id="@+id/main_header_tv_yangli"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text=""
-            android:textColor="#3E2E23"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/main_header_btn_calendar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/shichen_chip_normal"
-            android:paddingLeft="11dp"
-            android:paddingTop="4dp"
-            android:paddingRight="11dp"
-            android:paddingBottom="4dp"
-            android:text="选日期"
-            android:textColor="@color/fireRed"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/main_header_btn_poster"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/shichen_chip_selected"
-            android:paddingLeft="12dp"
-            android:paddingTop="4dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="4dp"
-            android:text="海报"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-    <TextView
-        android:id="@+id/main_header_tv_day"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textStyle="bold"
-        android:textSize="80sp"
-        android:text=""
-        android:textColor="@color/fireRed"/>
-    <TextView
-        android:id="@+id/main_header_tv_week"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/fireRed"
-        android:textStyle="bold"
-        android:textSize="26sp"
-        android:text=""/>
-    <TextView
-        android:id="@+id/main_header_tv_nongli"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="3dp"
-        android:textStyle="bold"
-        android:textSize="18sp"
-        android:layout_marginTop="10dp"
-        android:text=""/>
+    <data>
+        <variable
+            name="hl"
+            type="com.animee.todayhistory.bean.LaoHuangliBean.ResultBean" />
+        <variable
+            name="week"
+            type="String" />
+        <variable
+            name="day"
+            type="String" />
+        <import type="android.view.View" />
+        <import type="android.text.TextUtils" />
+    </data>
 
     <LinearLayout
-        android:id="@+id/main_header_tags_row"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/main_header_tv_festival"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/shichen_tag_ji"
-            android:paddingLeft="8dp"
-            android:paddingTop="3dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="3dp"
-            android:text=""
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/main_header_tv_checkin"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/shichen_chip_normal"
-            android:paddingLeft="10dp"
-            android:paddingTop="3dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="3dp"
-            android:text="连续打卡 1 天"
-            android:textColor="@color/fireRed"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- 网络错误 / 限流重试提示条 -->
-    <LinearLayout
-        android:id="@+id/main_header_error_banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginRight="20dp"
-        android:background="@drawable/headerbg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingTop="8dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="8dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/main_header_error_tv"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="加载失败，请检查网络后重试"
-            android:textColor="@color/fireRed"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/main_header_retry_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/shichen_chip_selected"
-            android:paddingLeft="12dp"
-            android:paddingTop="4dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="4dp"
-            android:text="重试"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- 每日一签（应景诗词） -->
-    <LinearLayout
-        android:id="@+id/main_header_poetry_card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginRight="20dp"
-        android:background="@drawable/article_paper_bg"
+        android:background="@color/mainBg"
         android:orientation="vertical"
-        android:padding="12dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="每日一签"
-            android:textColor="@color/fireRed"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/main_header_poetry_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:lineSpacingExtra="3dp"
-            android:text=""
-            android:textColor="#2F241D"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/main_header_poetry_source"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:gravity="end"
-            android:text=""
-            android:textColor="#8A7665"
-            android:textSize="11sp" />
-    </LinearLayout>
-    <LinearLayout
-        android:orientation="vertical"
-        android:layout_margin="20dp"
-        android:padding="10dp"
-        android:background="@drawable/headerbg"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-        <TextView
-            android:id="@+id/main_header_tv_baiji"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="3dp"
-            android:textSize="14sp"
-            android:text=""/>
-        <TextView
-            android:id="@+id/main_header_tv_wuxing"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:textSize="14sp"
-            android:text=""/>
-        <TextView
-            android:id="@+id/main_header_tv_chongsha"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:textSize="14sp"
-            android:layout_marginBottom="10dp"
-            android:text=""/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/fireRed"/>
-
-        <TextView
-            android:id="@+id/main_header_tv_jishen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="3dp"
-            android:textSize="14sp"
-            android:text=""/>
-        <TextView
-            android:id="@+id/main_header_tv_xiongshen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:lineSpacingExtra="3dp"
-            android:layout_marginBottom="10dp"
-            android:textSize="14sp"
-            android:text=""/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/fireRed"/>
-
-        <TextView
-            android:id="@+id/main_header_tv_yi"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="3dp"
-            android:textSize="14sp"
-            android:text=""/>
-        <TextView
-            android:id="@+id/main_header_tv_ji"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:lineSpacingExtra="3dp"
-            android:layout_marginBottom="10dp"
-            android:textSize="14sp"
-            android:text=""/>
-    </LinearLayout>
-
-    <!-- 时辰吉凶实时时间轴 -->
-    <LinearLayout
-        android:id="@+id/main_header_shichen_section"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="20dp"
-        android:layout_marginRight="20dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/headerbg"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:visibility="gone">
+        android:paddingTop="14dp">
 
         <LinearLayout
+            android:id="@+id/main_header_top_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp">
+
+            <TextView
+                android:id="@+id/main_header_tv_yangli"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text='@{hl.yangli != null ? hl.yangli.replaceFirst("-", "年").replaceFirst("-", "月").concat("日 ") + (week != null ? week : "") : ""}'
+                android:textColor="#3E2E23"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/main_header_btn_calendar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/shichen_chip_normal"
+                android:paddingLeft="11dp"
+                android:paddingTop="4dp"
+                android:paddingRight="11dp"
+                android:paddingBottom="4dp"
+                android:text="选日期"
+                android:textColor="@color/fireRed"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/main_header_btn_poster"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/shichen_chip_selected"
+                android:paddingLeft="12dp"
+                android:paddingTop="4dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="4dp"
+                android:text="海报"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/main_header_tv_day"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@{day}"
+            android:textColor="@color/fireRed"
+            android:textSize="80sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/main_header_tv_week"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@{week}"
+            android:textColor="@color/fireRed"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/main_header_tv_nongli"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:padding="3dp"
+            android:text='@{"农历 " + (hl.yinli != null ? hl.yinli : "") + " (阴历)"}'
+            android:textColor="#3E2E23"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/main_header_tags_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/main_header_tv_festival"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/shichen_tag_ji"
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/main_header_tv_checkin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/shichen_chip_normal"
+                android:paddingLeft="10dp"
+                android:paddingTop="3dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="3dp"
+                android:text="连续打卡 1 天"
+                android:textColor="@color/fireRed"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 网络错误 / 限流重试提示条 -->
+        <LinearLayout
+            android:id="@+id/main_header_error_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginRight="20dp"
+            android:background="@drawable/headerbg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="12dp"
+            android:paddingTop="8dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/main_header_error_tv"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="时辰吉凶"
+                android:text="加载失败，请检查网络后重试"
                 android:textColor="@color/fireRed"
-                android:textSize="16sp"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/main_header_retry_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/shichen_chip_selected"
+                android:paddingLeft="12dp"
+                android:paddingTop="4dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="4dp"
+                android:text="重试"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 每日一签（应景诗词） -->
+        <LinearLayout
+            android:id="@+id/main_header_poetry_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginRight="20dp"
+            android:background="@drawable/article_paper_bg"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="每日一签"
+                android:textColor="@color/fireRed"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/main_header_shichen_current_tag"
-                android:layout_width="wrap_content"
+                android:id="@+id/main_header_poetry_text"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#6D5A4B"
-                android:textSize="12sp" />
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="#2F241D"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/main_header_poetry_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="end"
+                android:textColor="#8A7665"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- 当前/选中时辰详情卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
+            android:layout_margin="20dp"
+            android:background="@drawable/headerbg"
             android:orientation="vertical"
             android:padding="10dp">
 
             <TextView
-                android:id="@+id/main_header_shichen_title"
+                android:id="@+id/main_header_tv_baiji"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/fireRed"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="3dp"
+                android:text='@{"彭祖百忌：" + (hl.baiji != null ? hl.baiji : "")}'
+                android:textSize="14sp" />
 
             <TextView
-                android:id="@+id/main_header_shichen_des"
+                android:id="@+id/main_header_tv_wuxing"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="#3E2E23"
-                android:textSize="13sp" />
+                android:layout_marginTop="3dp"
+                android:text='@{"五行：" + (hl.wuxing != null ? hl.wuxing : "")}'
+                android:textSize="14sp" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/main_header_tv_chongsha"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="top"
-                android:orientation="horizontal">
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="10dp"
+                android:text='@{"冲煞：" + (hl.chongsha != null ? hl.chongsha : "")}'
+                android:textSize="14sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/shichen_tag_yi"
-                    android:paddingLeft="5dp"
-                    android:paddingTop="1dp"
-                    android:paddingRight="5dp"
-                    android:paddingBottom="1dp"
-                    android:text="宜"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/fireRed" />
 
-                <TextView
-                    android:id="@+id/main_header_shichen_yi"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:textColor="#2E5A31"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/main_header_tv_jishen"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="top"
-                android:orientation="horizontal">
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="3dp"
+                android:text='@{"吉神宜趋：" + (hl.jishen != null ? hl.jishen : "")}'
+                android:textSize="14sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/shichen_tag_ji"
-                    android:paddingLeft="5dp"
-                    android:paddingTop="1dp"
-                    android:paddingRight="5dp"
-                    android:paddingBottom="1dp"
-                    android:text="忌"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:id="@+id/main_header_tv_xiongshen"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="10dp"
+                android:lineSpacingExtra="3dp"
+                android:text='@{"凶神宜忌：" + (hl.xiongshen != null ? hl.xiongshen : "")}'
+                android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/main_header_shichen_ji"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:textColor="#8E2A2A"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/fireRed" />
+
+            <TextView
+                android:id="@+id/main_header_tv_yi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="3dp"
+                android:text='@{"宜：" + (hl.yi != null ? hl.yi : "")}'
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/main_header_tv_ji"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="10dp"
+                android:lineSpacingExtra="3dp"
+                android:text='@{"忌：" + (hl.ji != null ? hl.ji : "")}'
+                android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- 十二时辰横向滑动条 -->
-        <HorizontalScrollView
-            android:id="@+id/main_header_shichen_scroll"
+        <!-- 时辰吉凶实时时间轴 -->
+        <LinearLayout
+            android:id="@+id/main_header_shichen_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:overScrollMode="never"
-            android:scrollbars="none">
+            android:layout_marginLeft="20dp"
+            android:layout_marginRight="20dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/headerbg"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/main_header_shichen_container"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-    </LinearLayout>
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/main_header_tv_history"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="历史上的这一天"
-        android:layout_marginLeft="20dp"
-        android:textSize="18sp"
-        android:textStyle="bold"/>
-</LinearLayout>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="时辰吉凶"
+                    android:textColor="@color/fireRed"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/main_header_shichen_current_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="#6D5A4B"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 当前/选中时辰详情卡片 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:id="@+id/main_header_shichen_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fireRed"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/main_header_shichen_des"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="#3E2E23"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/shichen_tag_yi"
+                        android:paddingLeft="5dp"
+                        android:paddingTop="1dp"
+                        android:paddingRight="5dp"
+                        android:paddingBottom="1dp"
+                        android:text="宜"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/main_header_shichen_yi"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:textColor="#2E5A31"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/shichen_tag_ji"
+                        android:paddingLeft="5dp"
+                        android:paddingTop="1dp"
+                        android:paddingRight="5dp"
+                        android:paddingBottom="1dp"
+                        android:text="忌"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/main_header_shichen_ji"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:textColor="#8E2A2A"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 十二时辰横向滑动条 -->
+            <HorizontalScrollView
+                android:id="@+id/main_header_shichen_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/main_header_shichen_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/main_header_tv_history"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="20dp"
+            android:text="历史上的这一天"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</layout>

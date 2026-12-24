@@ -14,6 +14,7 @@ object ArticleTextFormatter {
      * - 每段自动补充中文全角两格缩进
      * - 段落之间保留空行提升呼吸感
      */
+    @JvmStatic
     fun formatBody(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
         val normalized = raw
@@ -39,6 +40,7 @@ object ArticleTextFormatter {
     /**
      * 生成阅读元信息（如 "约 1 分钟阅读 · 420 字"）
      */
+    @JvmStatic
     fun buildReadingMeta(raw: String?): String {
         val count = countWords(raw)
         if (count == 0) return ""
@@ -55,13 +57,13 @@ object ArticleTextFormatter {
         val cleanBody = content
             ?.replace("\r\n", " ")
             ?.replace("\n", " ")
-            ?.replace(Regex("\\s+"), " ")
+            ?.replace(Regex("[\\s\\u3000]+"), " ")
             ?.trim()
             .orEmpty()
-        val snippet = if (cleanBody.length > maxLen) {
-            cleanBody.take(maxLen) + "…"
-        } else {
-            cleanBody
+        val snippet = when {
+            maxLen <= 0 -> ""
+            cleanBody.length > maxLen -> cleanBody.take(maxLen) + "…"
+            else -> cleanBody
         }
 
         val header = buildString {

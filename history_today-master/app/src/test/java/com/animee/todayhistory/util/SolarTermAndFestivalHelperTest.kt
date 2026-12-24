@@ -11,6 +11,11 @@ class SolarTermAndFestivalHelperTest {
         assertEquals("清明", SolarTermAndFestivalHelper.getSolarTerm(2026, 4, 5))
         assertEquals("冬至", SolarTermAndFestivalHelper.getSolarTerm(2026, 12, 22))
         assertEquals(null, SolarTermAndFestivalHelper.getSolarTerm(2026, 12, 24))
+        // 闰年 2 月节气（2024 立春 2月4日、2000 世纪闰年立春 2月4日）
+        assertEquals("立春", SolarTermAndFestivalHelper.getSolarTerm(2024, 2, 4))
+        assertEquals("雨水", SolarTermAndFestivalHelper.getSolarTerm(2024, 2, 19))
+        assertEquals("小寒", SolarTermAndFestivalHelper.getSolarTerm(2000, 1, 6))
+        assertEquals("立春", SolarTermAndFestivalHelper.getSolarTerm(2000, 2, 4))
     }
 
     @Test

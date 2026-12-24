@@ -10,27 +10,32 @@ import com.animee.todayhistory.widget.TodayHistoryWidgetProvider
 import com.animee.todayhistory.widget.WidgetDataStore
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import java.util.concurrent.TimeUnit
 
 /**
- * 接收定时闹钟与开机广播，发送每日历史晨报通知
+ * 接收定时闹钟与系统时间/开机/更新广播，发送每日历史晨报通知
  */
 class MorningBriefReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val appContext = context.applicationContext
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> {
-                if (MorningBriefPrefs.isEnabled(context)) {
-                    MorningBriefScheduler.scheduleDaily(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                if (MorningBriefPrefs.isEnabled(appContext)) {
+                    MorningBriefScheduler.scheduleDaily(appContext)
                 }
             }
             MorningBriefScheduler.ACTION_SEND_BRIEF -> {
-                if (!MorningBriefPrefs.isEnabled(context)) return
+                if (!MorningBriefPrefs.isEnabled(appContext)) return
 
                 // 先排期次日提醒，确保链式触发不中断
-                MorningBriefScheduler.scheduleDaily(context)
+                MorningBriefScheduler.scheduleDaily(appContext)
 
-                if (WidgetDataStore.isUpToDate(context)) {
-                    MorningBriefScheduler.showNotification(context, WidgetDataStore.load(context))
+                if (WidgetDataStore.isUpToDate(appContext)) {
+                    MorningBriefScheduler.showNotification(appContext, WidgetDataStore.load(appContext))
                     return
                 }
 
@@ -50,27 +55,35 @@ class MorningBriefReceiver : BroadcastReceiver() {
                 Observable.merge(
                     huangLiObs.doOnNext { bean ->
                         if (bean.error_code == 0 && bean.result != null) {
-                            WidgetDataStore.saveHuangLi(context, bean)
+                            WidgetDataStore.saveHuangLi(appContext, bean)
                         }
                     },
                     historyObs.doOnNext { bean ->
                         if (bean.error_code == 0 && !bean.result.isNullOrEmpty()) {
-                            WidgetDataStore.saveTopHistory(context, bean)
+                            WidgetDataStore.saveTopHistory(appContext, bean)
                         }
                     }
-                ).subscribe(
-                    { /* handled in doOnNext */ },
-                    { error ->
-                        Log.e(TAG, "Morning brief fetch error", error)
-                        MorningBriefScheduler.showNotification(context, WidgetDataStore.load(context))
-                        pendingResult.finish()
-                    },
-                    {
-                        TodayHistoryWidgetProvider.updateAllWidgets(context)
-                        MorningBriefScheduler.showNotification(context, WidgetDataStore.load(context))
-                        pendingResult.finish()
-                    }
                 )
+                    .timeout(8, TimeUnit.SECONDS)
+                    .subscribe(
+                        { /* handled in doOnNext */ },
+                        { error ->
+                            Log.e(TAG, "Morning brief fetch error", error)
+                            try {
+                                MorningBriefScheduler.showNotification(appContext, WidgetDataStore.load(appContext))
+                            } finally {
+                                pendingResult.finish()
+                            }
+                        },
+                        {
+                            try {
+                                TodayHistoryWidgetProvider.updateAllWidgets(appContext)
+                                MorningBriefScheduler.showNotification(appContext, WidgetDataStore.load(appContext))
+                            } finally {
+                                pendingResult.finish()
+                            }
+                        }
+                    )
             }
         }
     }

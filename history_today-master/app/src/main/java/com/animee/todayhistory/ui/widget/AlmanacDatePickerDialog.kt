@@ -8,12 +8,14 @@ import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
+import com.animee.todayhistory.databinding.DialogAlmanacDatePickerBinding
 import com.animee.todayhistory.util.CalendarGridHelper
 import com.animee.todayhistory.util.SolarTermAndFestivalHelper
 import java.util.Calendar
@@ -33,19 +35,23 @@ class AlmanacDatePickerDialog(
     private val onDateSelected: (year: Int, monthZeroBased: Int, dayOfMonth: Int) -> Unit
 ) : Dialog(context) {
 
-    private var displayYear = initialYear
+    private var displayYear = initialYear.coerceIn(1900, 2100)
     private var displayMonth = initialMonth.coerceIn(1, 12)
-    private var selectedYear = initialYear
+    private var selectedYear = displayYear
     private var selectedMonth = displayMonth
-    private var selectedDay = initialDay
+    private var selectedDay = run {
+        val maxDay = Calendar.getInstance().apply {
+            clear()
+            set(displayYear, displayMonth - 1, 1)
+        }.getActualMaximum(Calendar.DAY_OF_MONTH)
+        initialDay.coerceIn(1, maxDay)
+    }
 
     private val todayYear: Int
     private val todayMonth: Int
     private val todayDay: Int
 
-    private val yearMonthTv: TextView
-    private val selectedInfoTv: TextView
-    private val gridContainer: LinearLayout
+    private val binding: DialogAlmanacDatePickerBinding
     private val cellViews = ArrayList<TextView>(42)
     private val subLabelViews = ArrayList<TextView>(42)
 
@@ -60,33 +66,29 @@ class AlmanacDatePickerDialog(
         todayDay = now.get(Calendar.DAY_OF_MONTH)
 
         requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = LayoutInflater.from(context).inflate(R.layout.dialog_almanac_date_picker, null)
-        setContentView(root)
+        binding = DialogAlmanacDatePickerBinding.inflate(LayoutInflater.from(context))
+        setContentView(binding.root)
         window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window?.setLayout(
             (context.resources.displayMetrics.widthPixels * 0.90f).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
 
-        yearMonthTv = root.findViewById(R.id.cal_tv_year_month)
-        selectedInfoTv = root.findViewById(R.id.cal_tv_selected_info)
-        gridContainer = root.findViewById(R.id.cal_grid_container)
-
-        root.findViewById<TextView>(R.id.cal_btn_prev_year).setOnClickListener {
+        binding.calBtnPrevYear.setOnClickListener {
             displayYear = (displayYear - 1).coerceAtLeast(1900)
             renderCalendar()
         }
-        root.findViewById<TextView>(R.id.cal_btn_next_year).setOnClickListener {
+        binding.calBtnNextYear.setOnClickListener {
             displayYear = (displayYear + 1).coerceAtMost(2100)
             renderCalendar()
         }
-        root.findViewById<TextView>(R.id.cal_btn_prev_month).setOnClickListener {
+        binding.calBtnPrevMonth.setOnClickListener {
             shiftMonth(-1)
         }
-        root.findViewById<TextView>(R.id.cal_btn_next_month).setOnClickListener {
+        binding.calBtnNextMonth.setOnClickListener {
             shiftMonth(1)
         }
-        root.findViewById<TextView>(R.id.cal_btn_today).setOnClickListener {
+        binding.calBtnToday.setOnClickListener {
             displayYear = todayYear
             displayMonth = todayMonth
             selectedYear = todayYear
@@ -94,10 +96,10 @@ class AlmanacDatePickerDialog(
             selectedDay = todayDay
             renderCalendar()
         }
-        root.findViewById<TextView>(R.id.cal_btn_cancel).setOnClickListener {
+        binding.calBtnCancel.setOnClickListener {
             dismiss()
         }
-        root.findViewById<TextView>(R.id.cal_btn_confirm).setOnClickListener {
+        binding.calBtnConfirm.setOnClickListener {
             onDateSelected(selectedYear, selectedMonth - 1, selectedDay)
             dismiss()
         }
@@ -112,8 +114,22 @@ class AlmanacDatePickerDialog(
             set(displayYear, displayMonth - 1, 1)
             add(Calendar.MONTH, delta)
         }
-        displayYear = cal.get(Calendar.YEAR).coerceIn(1900, 2100)
-        displayMonth = cal.get(Calendar.MONTH) + 1
+        val y = cal.get(Calendar.YEAR)
+        val m = cal.get(Calendar.MONTH) + 1
+        when {
+            y < 1900 -> {
+                displayYear = 1900
+                displayMonth = 1
+            }
+            y > 2100 -> {
+                displayYear = 2100
+                displayMonth = 12
+            }
+            else -> {
+                displayYear = y
+                displayMonth = m
+            }
+        }
         renderCalendar()
     }
 
@@ -122,7 +138,7 @@ class AlmanacDatePickerDialog(
         val rowPaddingPx = dpToPx(2)
         val labelTopMarginPx = dpToPx(1)
 
-        gridContainer.removeAllViews()
+        binding.calGridContainer.removeAllViews()
         cellViews.clear()
         subLabelViews.clear()
 
@@ -163,13 +179,13 @@ class AlmanacDatePickerDialog(
                 cellViews.add(tv)
                 subLabelViews.add(subTv)
             }
-            gridContainer.addView(rowLayout)
+            binding.calGridContainer.addView(rowLayout)
         }
     }
 
     private fun renderCalendar() {
-        yearMonthTv.text = "${displayYear}年${displayMonth}月"
-        selectedInfoTv.text = buildSelectedInfoText()
+        binding.calTvYearMonth.text = "${displayYear}年${displayMonth}月"
+        binding.calTvSelectedInfo.text = buildSelectedInfoText()
 
         val cells = CalendarGridHelper.buildMonthCells(displayYear, displayMonth)
         for (i in cells.indices) {
@@ -217,7 +233,7 @@ class AlmanacDatePickerDialog(
                 }
             }
 
-            val clickListener = android.view.View.OnClickListener {
+            val clickListener = View.OnClickListener {
                 selectedYear = cell.year
                 selectedMonth = cell.month
                 selectedDay = cell.day
@@ -228,7 +244,7 @@ class AlmanacDatePickerDialog(
                 renderCalendar()
             }
             tv.setOnClickListener(clickListener)
-            (tv.parent as? android.view.View)?.setOnClickListener(clickListener)
+            (tv.parent as? View)?.setOnClickListener(clickListener)
         }
     }
 

@@ -47,8 +47,9 @@ object PosterRenderer {
         drawHeader(canvas, data)
         drawPerforation(canvas)
         drawBigDay(canvas, data)
-        drawYiJi(canvas, data)
-        drawEventCard(canvas, data, photo)
+        val yiJiBottom = drawYiJi(canvas, data)
+        val validPhoto = photo?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+        drawEventCard(canvas, data, validPhoto, maxOf(1090f, yiJiBottom + 24f))
         drawFooter(canvas, data)
         return bitmap
     }
@@ -112,17 +113,18 @@ object PosterRenderer {
         }
     }
 
-    private fun drawYiJi(canvas: Canvas, data: PosterData) {
+    private fun drawYiJi(canvas: Canvas, data: PosterData): Float {
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = SAND
             strokeWidth = 3f
         }
-        canvas.drawLine(90f, 840f, WIDTH - 90f, 840f, line)
+        canvas.drawLine(90f, 835f, WIDTH - 90f, 835f, line)
 
-        var y = 880f
+        var y = 865f
         y += drawTagRow(canvas, "宜", data.yi, GREEN, Color.parseColor("#2E5A31"), y)
-        y += 18f
-        drawTagRow(canvas, "忌", data.ji, FIRE_RED, Color.parseColor("#8E2A2A"), y)
+        y += 14f
+        y += drawTagRow(canvas, "忌", data.ji, FIRE_RED, Color.parseColor("#8E2A2A"), y)
+        return y
     }
 
     private fun drawTagRow(
@@ -147,10 +149,10 @@ object PosterRenderer {
         return maxOf(64f, layout.height + 8f)
     }
 
-    private fun drawEventCard(canvas: Canvas, data: PosterData, photo: Bitmap?) {
+    private fun drawEventCard(canvas: Canvas, data: PosterData, photo: Bitmap?, cardTop: Float) {
         val left = 70f
         val right = WIDTH - 70f
-        val top = 1090f
+        val top = cardTop
         val bottom = 1500f
         val rect = RectF(left, top, right, bottom)
 
@@ -189,12 +191,17 @@ object PosterRenderer {
         y += title.height + 14f
 
         if (data.eventSnippet.isNotEmpty()) {
-            val remainLines = if (hasPhoto) 3 else 4
-            val body = buildLayout(data.eventSnippet, textPaint(MUTED, 32f, bold = false), textWidth, remainLines)
-            canvas.save()
-            canvas.translate(left + 36f, y)
-            body.draw(canvas)
-            canvas.restore()
+            val bodyPaint = textPaint(MUTED, 32f, bold = false)
+            val lineHeight = bodyPaint.fontSpacing + 8f
+            val remainHeight = bottom - 28f - y
+            val remainLines = (remainHeight / lineHeight).toInt().coerceAtMost(if (hasPhoto) 3 else 4)
+            if (remainLines >= 1) {
+                val body = buildLayout(data.eventSnippet, bodyPaint, textWidth, remainLines)
+                canvas.save()
+                canvas.translate(left + 36f, y)
+                body.draw(canvas)
+                canvas.restore()
+            }
         }
 
         if (photo != null) {
@@ -219,6 +226,7 @@ object PosterRenderer {
     }
 
     private fun drawCenterCrop(canvas: Canvas, src: Bitmap, dst: RectF, radius: Float) {
+        if (src.isRecycled || src.width <= 0 || src.height <= 0) return
         val scale = maxOf(dst.width() / src.width, dst.height() / src.height)
         val srcW = dst.width() / scale
         val srcH = dst.height() / scale

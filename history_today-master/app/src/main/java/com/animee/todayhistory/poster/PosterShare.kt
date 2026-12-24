@@ -1,5 +1,6 @@
 package com.animee.todayhistory.poster
 
+import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -28,6 +29,7 @@ object PosterShare {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("poster", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         return Intent.createChooser(send, "分享日历海报").apply {
@@ -47,7 +49,12 @@ object PosterShare {
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
         return try {
-            resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val stream = resolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Failed to open MediaStore output stream")
+            stream.use {
+                val ok = bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                if (!ok) throw IllegalStateException("Bitmap.compress returned false")
+            }
             values.clear()
             values.put(MediaStore.Images.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

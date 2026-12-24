@@ -107,9 +107,11 @@ object SolarTermAndFestivalHelper {
     private fun computeSolarTermDay(year: Int, termIndex: Int): Int {
         val y = year % 100
         val c = if (year >= 2000) C_21ST[termIndex] else C_20TH[termIndex]
-        val leapOffset = if (termIndex < 2) (y - 1) / 4 else y / 4
-        var day = (y * 0.2422 + c).toInt() - leapOffset
-        if (year == 2026 && termIndex == 23) day = 22
-        return day
+        val leapOffset = when {
+            year == 2000 && termIndex < 4 -> -1
+            termIndex < 4 -> (y - 1) / 4
+            else -> y / 4
+        }
+        return (y * 0.2422 + c).toInt() - leapOffset
     }
 }

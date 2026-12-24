@@ -64,8 +64,10 @@ object CheckInStore {
         val lastDate = prefs.getString(KEY_LAST_DATE, null)
         val streak = prefs.getInt(KEY_STREAK, 0)
         val total = prefs.getInt(KEY_TOTAL, 0)
+        val yesterdayCal = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -1) }
+        val effectiveStreak = if (lastDate == todayStr || lastDate == formatDate(yesterdayCal)) streak else 0
         return CheckInState(
-            streakDays = streak,
+            streakDays = effectiveStreak,
             totalDays = total,
             checkedInToday = lastDate == todayStr,
             isNewToday = false

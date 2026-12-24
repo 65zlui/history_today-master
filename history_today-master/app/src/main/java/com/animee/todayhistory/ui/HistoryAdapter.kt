@@ -6,11 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
+import com.animee.todayhistory.databinding.ItemMainTimelineBinding
 
 class HistoryAdapter(
     var context: Context?,
@@ -32,45 +31,42 @@ class HistoryAdapter(
     override fun getItemId(position: Int): Long = position.toLong()
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-        val view: View
         val holder: ViewHolder
         if (convertView == null) {
-            view = LayoutInflater.from(context).inflate(R.layout.item_main_timeline, parent, false)
-            holder = ViewHolder(view)
-            view.tag = holder
+            val binding = ItemMainTimelineBinding.inflate(LayoutInflater.from(context), parent, false)
+            holder = ViewHolder(binding)
+            binding.root.tag = holder
         } else {
-            view = convertView
-            holder = view.tag as ViewHolder
+            holder = convertView.tag as ViewHolder
         }
 
         val resultBean = mDatas[position]
-        holder.timeLayout.visibility = View.VISIBLE
-        holder.timeTv.text = resultBean.date
-        holder.titleTv.text = resultBean.title
+        holder.binding.apply {
+            // DataBinding: 绑定数据模型
+            bean = resultBean
+            itemMainLl.visibility = View.VISIBLE
 
-        val toggleCallback = onFavoriteToggle
-        if (toggleCallback != null) {
-            val isFav = resultBean.e_id != null && favoriteIds.contains(resultBean.e_id)
-            holder.favBtn.visibility = View.VISIBLE
-            holder.favBtn.text = if (isFav) "★" else "☆"
-            val fireRed = context?.let { ContextCompat.getColor(it, R.color.fireRed) }
-                ?: Color.parseColor("#B22222")
-            holder.favBtn.setTextColor(if (isFav) fireRed else Color.parseColor("#C2A88B"))
-            holder.favBtn.setOnClickListener {
-                toggleCallback(resultBean)
+            val toggleCallback = onFavoriteToggle
+            if (toggleCallback != null) {
+                val isFav = !resultBean.e_id.isNullOrBlank() && favoriteIds.contains(resultBean.e_id)
+                itemMainFavBtn.visibility = View.VISIBLE
+                itemMainFavBtn.text = if (isFav) "★" else "☆"
+                val fireRed = context?.let { ContextCompat.getColor(it, R.color.fireRed) }
+                    ?: Color.parseColor("#B22222")
+                itemMainFavBtn.setTextColor(if (isFav) fireRed else Color.parseColor("#C2A88B"))
+                itemMainFavBtn.setOnClickListener {
+                    toggleCallback(resultBean)
+                }
+            } else {
+                itemMainFavBtn.visibility = View.GONE
+                itemMainFavBtn.setOnClickListener(null)
             }
-        } else {
-            holder.favBtn.visibility = View.GONE
-            holder.favBtn.setOnClickListener(null)
+            // 确保立即更新
+            executePendingBindings()
         }
 
-        return view
+        return holder.binding.root
     }
 
-    internal class ViewHolder(itemView: View) {
-        val timeTv: TextView = itemView.findViewById(R.id.item_main_time)
-        val titleTv: TextView = itemView.findViewById(R.id.item_main_title)
-        val timeLayout: LinearLayout = itemView.findViewById(R.id.item_main_ll)
-        val favBtn: TextView = itemView.findViewById(R.id.item_main_fav_btn)
-    }
+    private class ViewHolder(val binding: ItemMainTimelineBinding)
 }

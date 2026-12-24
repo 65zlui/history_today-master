@@ -16,6 +16,7 @@ import com.animee.todayhistory.ui.HistoryDescActivity
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import java.util.Calendar
+import java.util.concurrent.TimeUnit
 
 /**
  * 「今日黄历 & 历史上的今天」桌面小组件
@@ -43,6 +44,7 @@ class TodayHistoryWidgetProvider : AppWidgetProvider() {
     }
 
     private fun fetchAndRefresh(context: Context) {
+        val appContext = context.applicationContext
         val pendingResult = goAsync()
         val apiService = RetrofitClient.getApiService()
         val todayStr = WidgetDataStore.todayKey()
@@ -58,26 +60,34 @@ class TodayHistoryWidgetProvider : AppWidgetProvider() {
         Observable.merge(
             huangLiObs.doOnNext { bean ->
                 if (bean.error_code == 0 && bean.result != null) {
-                    WidgetDataStore.saveHuangLi(context, bean)
+                    WidgetDataStore.saveHuangLi(appContext, bean)
                 }
             },
             historyObs.doOnNext { bean ->
                 if (bean.error_code == 0 && !bean.result.isNullOrEmpty()) {
-                    WidgetDataStore.saveTopHistory(context, bean)
+                    WidgetDataStore.saveTopHistory(appContext, bean)
                 }
             }
-        ).subscribe(
-            { /* handled in doOnNext */ },
-            { error ->
-                Log.e(TAG, "Widget refresh error", error)
-                updateAllWidgets(context)
-                pendingResult.finish()
-            },
-            {
-                updateAllWidgets(context)
-                pendingResult.finish()
-            }
         )
+            .timeout(8, TimeUnit.SECONDS)
+            .subscribe(
+                { /* handled in doOnNext */ },
+                { error ->
+                    Log.e(TAG, "Widget refresh error", error)
+                    try {
+                        updateAllWidgets(appContext)
+                    } finally {
+                        pendingResult.finish()
+                    }
+                },
+                {
+                    try {
+                        updateAllWidgets(appContext)
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            )
     }
 
     companion object {

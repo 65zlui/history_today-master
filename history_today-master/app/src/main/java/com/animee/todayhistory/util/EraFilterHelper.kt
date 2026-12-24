@@ -24,7 +24,9 @@ object EraFilterHelper {
         if (dateStr.isNullOrBlank()) return null
         val text = dateStr.trim()
         val isBce = text.contains("前")
-        val match = Regex("""(\d{1,4})""").find(text) ?: return null
+        val match = Regex("""(\d+)\s*年""").find(text)
+            ?: Regex("""^(\d{1,4})[-/]""").find(text)
+            ?: return null
         val num = match.groupValues[1].toIntOrNull() ?: return null
         return if (isBce) -num else num
     }

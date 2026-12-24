@@ -11,7 +11,8 @@ import java.util.Calendar
 object WidgetDataStore {
 
     private const val PREF_NAME = "today_history_widget_prefs"
-    private const val KEY_DATE = "key_date"
+    private const val KEY_HUANGLI_DATE = "key_huangli_date"
+    private const val KEY_HISTORY_DATE = "key_history_date"
     private const val KEY_YANGLI = "key_yangli"
     private const val KEY_YINLI = "key_yinli"
     private const val KEY_YI = "key_yi"
@@ -50,7 +51,7 @@ object WidgetDataStore {
         val result = bean.result ?: return
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs.edit()
-            .putString(KEY_DATE, todayKey())
+            .putString(KEY_HUANGLI_DATE, todayKey())
             .putString(KEY_YANGLI, result.yangli.orEmpty())
             .putString(KEY_YINLI, result.yinli.orEmpty())
             .putString(KEY_YI, result.yi.orEmpty())
@@ -62,7 +63,7 @@ object WidgetDataStore {
         val first = bean.result?.firstOrNull() ?: return
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs.edit()
-            .putString(KEY_DATE, todayKey())
+            .putString(KEY_HISTORY_DATE, todayKey())
             .putString(KEY_EVENT_ID, first.e_id.orEmpty())
             .putString(KEY_EVENT_DATE, first.date.orEmpty())
             .putString(KEY_EVENT_TITLE, first.title.orEmpty())
@@ -70,23 +71,29 @@ object WidgetDataStore {
     }
 
     fun load(context: Context): Snapshot {
+        val today = todayKey()
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val huangLiFresh = prefs.getString(KEY_HUANGLI_DATE, "") == today
+        val historyFresh = prefs.getString(KEY_HISTORY_DATE, "") == today
         return Snapshot(
-            date = prefs.getString(KEY_DATE, "").orEmpty(),
-            yangli = prefs.getString(KEY_YANGLI, "").orEmpty(),
-            yinli = prefs.getString(KEY_YINLI, "").orEmpty(),
-            yi = prefs.getString(KEY_YI, "").orEmpty(),
-            ji = prefs.getString(KEY_JI, "").orEmpty(),
-            eventId = prefs.getString(KEY_EVENT_ID, "").orEmpty(),
-            eventDate = prefs.getString(KEY_EVENT_DATE, "").orEmpty(),
-            eventTitle = prefs.getString(KEY_EVENT_TITLE, "").orEmpty()
+            date = if (huangLiFresh || historyFresh) today else "",
+            yangli = if (huangLiFresh) prefs.getString(KEY_YANGLI, "").orEmpty() else "",
+            yinli = if (huangLiFresh) prefs.getString(KEY_YINLI, "").orEmpty() else "",
+            yi = if (huangLiFresh) prefs.getString(KEY_YI, "").orEmpty() else "",
+            ji = if (huangLiFresh) prefs.getString(KEY_JI, "").orEmpty() else "",
+            eventId = if (historyFresh) prefs.getString(KEY_EVENT_ID, "").orEmpty() else "",
+            eventDate = if (historyFresh) prefs.getString(KEY_EVENT_DATE, "").orEmpty() else "",
+            eventTitle = if (historyFresh) prefs.getString(KEY_EVENT_TITLE, "").orEmpty() else ""
         )
     }
 
     fun isUpToDate(context: Context): Boolean {
-        val snapshot = load(context)
-        return snapshot.date == todayKey() &&
-            snapshot.yi.isNotEmpty() &&
-            snapshot.eventTitle.isNotEmpty()
+        val today = todayKey()
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val huangLiFresh = prefs.getString(KEY_HUANGLI_DATE, "") == today &&
+            !prefs.getString(KEY_YI, "").isNullOrEmpty()
+        val historyFresh = prefs.getString(KEY_HISTORY_DATE, "") == today &&
+            !prefs.getString(KEY_EVENT_TITLE, "").isNullOrEmpty()
+        return huangLiFresh && historyFresh
     }
 }

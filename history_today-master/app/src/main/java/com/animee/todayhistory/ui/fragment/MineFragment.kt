@@ -9,12 +9,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.SwitchCompat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +23,7 @@ import com.animee.todayhistory.MainActivity
 import com.animee.todayhistory.R
 import com.animee.todayhistory.data.CheckInStore
 import com.animee.todayhistory.data.FavoritesStore
+import com.animee.todayhistory.databinding.DialogMorningBriefBinding
 import com.animee.todayhistory.reminder.MorningBriefPrefs
 import com.animee.todayhistory.reminder.MorningBriefScheduler
 import com.animee.todayhistory.ui.MineScreen
@@ -44,6 +42,8 @@ class MineFragment : Fragment() {
     private var totalDaysState by mutableStateOf(0)
     private var favCountState by mutableStateOf(0)
 
+    private var briefDialog: AlertDialog? = null
+    private var timePickerDialog: AlmanacTimePickerDialog? = null
     private var pendingBriefAction: (() -> Unit)? = null
     private val requestNotificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -103,6 +103,15 @@ class MineFragment : Fragment() {
         }
     }
 
+    override fun onDestroyView() {
+        timePickerDialog?.dismiss()
+        timePickerDialog = null
+        briefDialog?.dismiss()
+        briefDialog = null
+        pendingBriefAction = null
+        super.onDestroyView()
+    }
+
     private fun refreshState() {
         val ctx = context ?: return
         val checkIn = CheckInStore.getState(ctx)
@@ -132,82 +141,87 @@ class MineFragment : Fragment() {
 
     private fun showMorningBriefDialog() {
         val ctx = context ?: return
-        val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_morning_brief, null)
-        val statusTv = dialogView.findViewById<TextView>(R.id.dialog_brief_status_tv)
-        val toggleSwitch = dialogView.findViewById<SwitchCompat>(R.id.dialog_brief_switch)
-        val timeRow = dialogView.findViewById<LinearLayout>(R.id.dialog_brief_time_row)
-        val timeTv = dialogView.findViewById<TextView>(R.id.dialog_brief_time_tv)
-        val previewBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_preview_btn)
-        val doneBtn = dialogView.findViewById<TextView>(R.id.dialog_brief_done_btn)
+        val binding = DialogMorningBriefBinding.inflate(LayoutInflater.from(ctx))
 
         fun refreshDialogState() {
-            val enabled = MorningBriefPrefs.isEnabled(ctx)
+            val curCtx = context ?: return
+            val enabled = MorningBriefPrefs.isEnabled(curCtx)
             val timeStr = MorningBriefPrefs.formatTime(
-                MorningBriefPrefs.getHour(ctx),
-                MorningBriefPrefs.getMinute(ctx)
+                MorningBriefPrefs.getHour(curCtx),
+                MorningBriefPrefs.getMinute(curCtx)
             )
-            toggleSwitch.isChecked = enabled
-            statusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
-            timeTv.text = "$timeStr  >"
+            binding.dialogBriefSwitch.isChecked = enabled
+            binding.dialogBriefStatusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
+            binding.dialogBriefTimeTv.text = "$timeStr  >"
             refreshState()
         }
 
         refreshDialogState()
 
+        briefDialog?.dismiss()
         val dialog = AlertDialog.Builder(ctx, R.style.AlmanacDialogTheme)
-            .setView(dialogView)
+            .setView(binding.root)
             .create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        briefDialog = dialog
 
-        toggleSwitch.setOnClickListener {
-            val wantEnable = toggleSwitch.isChecked
+        binding.dialogBriefSwitch.setOnClickListener {
+            val curCtx = context ?: return@setOnClickListener
+            val wantEnable = binding.dialogBriefSwitch.isChecked
             if (wantEnable) {
-                toggleSwitch.isChecked = false
+                binding.dialogBriefSwitch.isChecked = false
                 runWithNotificationPermission {
-                    MorningBriefPrefs.setEnabled(ctx, true)
-                    MorningBriefScheduler.createNotificationChannel(ctx)
-                    MorningBriefScheduler.scheduleDaily(ctx)
+                    val safeCtx = context ?: return@runWithNotificationPermission
+                    MorningBriefPrefs.setEnabled(safeCtx, true)
+                    MorningBriefScheduler.createNotificationChannel(safeCtx)
+                    MorningBriefScheduler.scheduleDaily(safeCtx)
                     refreshDialogState()
                     val timeStr = MorningBriefPrefs.formatTime(
-                        MorningBriefPrefs.getHour(ctx),
-                        MorningBriefPrefs.getMinute(ctx)
+                        MorningBriefPrefs.getHour(safeCtx),
+                        MorningBriefPrefs.getMinute(safeCtx)
                     )
-                    Toast.makeText(ctx, "已开启每日 $timeStr 晨报提醒", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(safeCtx, "已开启每日 $timeStr 晨报提醒", Toast.LENGTH_SHORT).show()
                 }
             } else {
-                MorningBriefPrefs.setEnabled(ctx, false)
-                MorningBriefScheduler.cancel(ctx)
+                MorningBriefPrefs.setEnabled(curCtx, false)
+                MorningBriefScheduler.cancel(curCtx)
                 refreshDialogState()
-                Toast.makeText(ctx, "已关闭每日晨报提醒", Toast.LENGTH_SHORT).show()
+                Toast.makeText(curCtx, "已关闭每日晨报提醒", Toast.LENGTH_SHORT).show()
             }
         }
 
-        timeRow.setOnClickListener {
-            val curHour = MorningBriefPrefs.getHour(ctx)
-            val curMinute = MorningBriefPrefs.getMinute(ctx)
-            AlmanacTimePickerDialog(
-                ctx,
+        binding.dialogBriefTimeRow.setOnClickListener {
+            val curCtx = context ?: return@setOnClickListener
+            val curHour = MorningBriefPrefs.getHour(curCtx)
+            val curMinute = MorningBriefPrefs.getMinute(curCtx)
+            timePickerDialog?.dismiss()
+            val picker = AlmanacTimePickerDialog(
+                curCtx,
                 curHour,
                 curMinute
             ) { selectedHour, selectedMinute ->
-                MorningBriefPrefs.setTime(ctx, selectedHour, selectedMinute)
-                if (MorningBriefPrefs.isEnabled(ctx)) {
-                    MorningBriefScheduler.scheduleDaily(ctx)
+                val safeCtx = context ?: return@AlmanacTimePickerDialog
+                MorningBriefPrefs.setTime(safeCtx, selectedHour, selectedMinute)
+                if (MorningBriefPrefs.isEnabled(safeCtx)) {
+                    MorningBriefScheduler.scheduleDaily(safeCtx)
                 }
                 refreshDialogState()
                 val formatted = MorningBriefPrefs.formatTime(selectedHour, selectedMinute)
-                Toast.makeText(ctx, "提醒时间已设为 $formatted", Toast.LENGTH_SHORT).show()
-            }.show()
+                Toast.makeText(safeCtx, "提醒时间已设为 $formatted", Toast.LENGTH_SHORT).show()
+            }
+            timePickerDialog = picker
+            picker.show()
         }
 
-        previewBtn.setOnClickListener {
+        binding.dialogBriefPreviewBtn.setOnClickListener {
             runWithNotificationPermission {
-                MorningBriefScheduler.showNotification(ctx, WidgetDataStore.load(ctx))
-                Toast.makeText(ctx, "已发送预览通知", Toast.LENGTH_SHORT).show()
+                val safeCtx = context ?: return@runWithNotificationPermission
+                MorningBriefScheduler.showNotification(safeCtx, WidgetDataStore.load(safeCtx))
+                Toast.makeText(safeCtx, "已发送预览通知", Toast.LENGTH_SHORT).show()
             }
         }
 
-        doneBtn.setOnClickListener {
+        binding.dialogBriefDoneBtn.setOnClickListener {
             dialog.dismiss()
         }
 

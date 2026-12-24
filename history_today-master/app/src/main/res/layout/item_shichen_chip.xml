@@ -1,43 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginEnd="8dp"
-    android:background="@drawable/shichen_chip_normal"
-    android:gravity="center"
-    android:minWidth="68dp"
-    android:orientation="vertical"
-    android:paddingLeft="10dp"
-    android:paddingTop="8dp"
-    android:paddingRight="10dp"
-    android:paddingBottom="8dp">
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <TextView
-        android:id="@+id/chip_shichen_name"
+    <data>
+        <variable
+            name="name"
+            type="String" />
+        <variable
+            name="time"
+            type="String" />
+        <variable
+            name="isCurrent"
+            type="Boolean" />
+        <import type="android.view.View" />
+    </data>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="午时"
-        android:textColor="@color/fireRed"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/shichen_chip_normal"
+        android:gravity="center"
+        android:minWidth="68dp"
+        android:orientation="vertical"
+        android:paddingLeft="10dp"
+        android:paddingTop="8dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/chip_shichen_time"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="11-13时"
-        android:textColor="#6D5A4B"
-        android:textSize="10sp" />
+        <TextView
+            android:id="@+id/chip_shichen_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@{name}"
+            android:textColor="@color/fireRed"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:hint="午时" />
 
-    <TextView
-        android:id="@+id/chip_shichen_badge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="当前"
-        android:textColor="@color/fireRed"
-        android:textSize="9sp"
-        android:textStyle="bold"
-        android:visibility="invisible" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/chip_shichen_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@{time}"
+            android:textColor="#6D5A4B"
+            android:textSize="10sp"
+            android:hint="11-13时" />
+
+        <TextView
+            android:id="@+id/chip_shichen_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="当前"
+            android:textColor="@color/fireRed"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:visibility="@{isCurrent ? View.VISIBLE : View.INVISIBLE}" />
+    </LinearLayout>
+</layout>

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
@@ -16,61 +17,35 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.bean.HistoryDescBean
 import com.animee.todayhistory.data.FavoritesStore
-import com.animee.todayhistory.util.ArticleTextFormatter
-import com.squareup.picasso.Picasso
+import com.animee.todayhistory.databinding.ActivityHistoryDescBinding
 import com.animee.todayhistory.poster.PosterData
 import com.animee.todayhistory.poster.PosterPreviewDialog
 import com.animee.todayhistory.poster.PosterRenderer
+import com.animee.todayhistory.util.ArticleTextFormatter
 import com.animee.todayhistory.widget.WidgetDataStore
-import android.graphics.drawable.BitmapDrawable
-import androidx.appcompat.app.AlertDialog
+import com.squareup.picasso.Picasso
 import java.util.Calendar
 import kotlin.math.abs
 
 class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDescContact.View {
 
     private val TAG = "HistoryDescActivity"
+    private lateinit var binding: ActivityHistoryDescBinding
 
-    private lateinit var backIv: ImageView
-    private lateinit var shareIv: ImageView
-    private lateinit var fontBtn: TextView
-    private lateinit var readingProgress: ProgressBar
-
-    private lateinit var loadingLayout: LinearLayout
-    private lateinit var errorLayout: LinearLayout
-    private lateinit var errorTv: TextView
-    private lateinit var retryBtn: TextView
-    private lateinit var scrollView: ScrollView
-
-    private lateinit var dateTv: TextView
-    private lateinit var metaTv: TextView
-    private lateinit var titleTv: TextView
-    private lateinit var contentTv: TextView
-
-    private lateinit var gallerySection: LinearLayout
-    private lateinit var picIv: ImageView
-    private lateinit var picCaptionTv: TextView
-    private lateinit var thumbScroll: HorizontalScrollView
-    private lateinit var thumbContainer: LinearLayout
-
-    private lateinit var favBtn: TextView
-    private lateinit var copyBtn: TextView
-    private lateinit var shareBottomBtn: TextView
+    private var activeDialog: Dialog? = null
     private var touchStartX = 0f
-
+    private var touchStartY = 0f
     private var eventId: String? = null
     private var eventDate: String? = null
     private var resultBean: HistoryDescBean.ResultBean? = null
@@ -82,60 +57,34 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_history_desc)
+        binding = ActivityHistoryDescBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         initViews()
         restoreFontPreference()
 
         eventId = intent.getStringExtra("hisId")
         eventDate = intent.getStringExtra("hisDate")
-        if (!eventDate.isNullOrBlank()) {
-            dateTv.text = eventDate
-            dateTv.visibility = View.VISIBLE
-        }
+        
+        // DataBinding: 设置初始日期变量
+        binding.eventDate = eventDate
 
         presenter = HistoryDescPresenter(this)
         loadDetail()
     }
 
     private fun initViews() {
-        backIv = findViewById(R.id.desc_back_iv)
-        shareIv = findViewById(R.id.desc_share_iv)
-        fontBtn = findViewById(R.id.desc_font_btn)
-        readingProgress = findViewById(R.id.desc_reading_progress)
+        binding.descBackIv.setOnClickListener(this)
+        binding.descShareIv.setOnClickListener(this)
+        binding.descFontBtn.setOnClickListener(this)
+        binding.descRetryBtn.setOnClickListener(this)
+        binding.descBtnFavorite.setOnClickListener(this)
+        binding.descBtnCopy.setOnClickListener(this)
+        binding.descBtnShareBottom.setOnClickListener(this)
+        binding.descIvPic.setOnClickListener(this)
+        binding.descIvPic.setOnTouchListener { v, event -> handleGallerySwipe(v, event) }
 
-        loadingLayout = findViewById(R.id.desc_loading_layout)
-        errorLayout = findViewById(R.id.desc_error_layout)
-        errorTv = findViewById(R.id.desc_error_tv)
-        retryBtn = findViewById(R.id.desc_retry_btn)
-        scrollView = findViewById(R.id.desc_scroll_view)
-
-        dateTv = findViewById(R.id.desc_tv_date)
-        metaTv = findViewById(R.id.desc_tv_meta)
-        titleTv = findViewById(R.id.desc_tv_title)
-        contentTv = findViewById(R.id.desc_tv_content)
-
-        gallerySection = findViewById(R.id.desc_gallery_section)
-        picIv = findViewById(R.id.desc_iv_pic)
-        picCaptionTv = findViewById(R.id.desc_tv_pic_caption)
-        thumbScroll = findViewById(R.id.desc_thumb_scroll)
-        thumbContainer = findViewById(R.id.desc_thumb_container)
-
-        favBtn = findViewById(R.id.desc_btn_favorite)
-        copyBtn = findViewById(R.id.desc_btn_copy)
-        shareBottomBtn = findViewById(R.id.desc_btn_share_bottom)
-
-        backIv.setOnClickListener(this)
-        shareIv.setOnClickListener(this)
-        fontBtn.setOnClickListener(this)
-        retryBtn.setOnClickListener(this)
-        favBtn.setOnClickListener(this)
-        copyBtn.setOnClickListener(this)
-        shareBottomBtn.setOnClickListener(this)
-        picIv.setOnClickListener(this)
-        picIv.setOnTouchListener { _, event -> handleGallerySwipe(event) }
-
-        scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+        binding.descScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
             updateReadingProgress(scrollY)
         }
     }
@@ -146,14 +95,17 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             showErrorState("缺少事件编号，无法加载详情")
             return
         }
-        loadingLayout.visibility = View.VISIBLE
-        errorLayout.visibility = View.GONE
-        scrollView.visibility = View.GONE
-        readingProgress.progress = 0
+        binding.descLoadingLayout.visibility = View.VISIBLE
+        binding.descErrorLayout.visibility = View.GONE
+        binding.descScrollView.visibility = View.GONE
+        binding.descReadingProgress.progress = 0
         presenter?.loadGet(id)
     }
 
     override fun onDestroy() {
+        activeDialog?.dismiss()
+        activeDialog = null
+        Picasso.get().cancelRequest(binding.descIvPic)
         super.onDestroy()
         presenter?.onDestroy()
     }
@@ -187,29 +139,34 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
     }
 
     private fun applyFontSize() {
-        contentTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, FONT_SIZES_SP[fontLevelIndex])
-        fontBtn.text = "A ${FONT_LABELS[fontLevelIndex]}"
+        binding.descTvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, FONT_SIZES_SP[fontLevelIndex])
+        binding.descFontBtn.text = "A ${FONT_LABELS[fontLevelIndex]}"
+        binding.descScrollView.post { updateReadingProgress(binding.descScrollView.scrollY) }
     }
 
     private fun updateReadingProgress(scrollY: Int) {
-        val child = scrollView.getChildAt(0) ?: return
-        val maxScroll = (child.height - scrollView.height).coerceAtLeast(0)
+        val child = binding.descScrollView.getChildAt(0) ?: return
+        val visibleHeight = binding.descScrollView.height - binding.descScrollView.paddingTop - binding.descScrollView.paddingBottom
+        val maxScroll = (child.height - visibleHeight).coerceAtLeast(0)
         if (maxScroll == 0) {
-            readingProgress.progress = 100
+            binding.descReadingProgress.progress = 100
         } else {
             val percent = ((scrollY * 100f) / maxScroll).toInt().coerceIn(0, 100)
-            readingProgress.progress = percent
+            binding.descReadingProgress.progress = percent
         }
     }
 
     private fun copyFullArticle() {
         val bean = resultBean ?: return
+        val body = ArticleTextFormatter.formatBody(bean.content)
         val fullText = buildString {
             if (!eventDate.isNullOrBlank()) {
                 append(eventDate).append("\n")
             }
-            append(bean.title.orEmpty()).append("\n\n")
-            append(ArticleTextFormatter.formatBody(bean.content))
+            append(bean.title?.trim().orEmpty())
+            if (body.isNotEmpty()) {
+                append("\n\n").append(body)
+            }
         }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("历史上的今天", fullText))
@@ -221,12 +178,15 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             shareContent()
             return
         }
-        AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
+        activeDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
             .setTitle("分享方式")
             .setItems(arrayOf("生成撕历海报（图片）", "分享文字摘要")) { _, which ->
                 if (which == 0) showPosterPreview() else shareContent()
             }
-            .show()
+            .create()
+        activeDialog = dialog
+        dialog.show()
     }
 
     private fun showPosterPreview() {
@@ -240,8 +200,9 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             yinli = snapshot.yinli, yi = snapshot.yi, ji = snapshot.ji, chongsha = null,
             eventDate = eventDate, eventTitle = bean.title, eventContent = bean.content
         )
-        val photo = (picIv.drawable as? BitmapDrawable)?.bitmap
-        PosterPreviewDialog(this, PosterRenderer.render(data, photo)).show()
+        val photo = (binding.descIvPic.drawable as? BitmapDrawable)?.bitmap
+        activeDialog?.dismiss()
+        activeDialog = PosterPreviewDialog(this, PosterRenderer.render(data, photo)).show()
     }
 
     private fun shareContent() {
@@ -255,14 +216,19 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        startActivity(Intent.createChooser(intent, "分享历史上的今天"))
+        try {
+            startActivity(Intent.createChooser(intent, "分享历史上的今天"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "暂时无法调起分享，请稍后重试", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun showResult(bean: HistoryDescBean) {
-        loadingLayout.visibility = View.GONE
+        binding.descLoadingLayout.visibility = View.GONE
 
-        if (bean.error_code != 0 && bean.result.isNullOrEmpty()) {
-            showErrorState(bean.reason ?: "数据加载失败，请稍后重试")
+        if (bean.error_code != 0) {
+            val msg = bean.reason?.takeIf { it.isNotBlank() } ?: "数据加载失败，请稍后重试"
+            showErrorState(msg)
             return
         }
 
@@ -271,44 +237,45 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             resultBean = item
             Log.d(TAG, item.toString())
 
-            errorLayout.visibility = View.GONE
-            scrollView.visibility = View.VISIBLE
+            binding.descErrorLayout.visibility = View.GONE
+            binding.descScrollView.visibility = View.VISIBLE
 
-            titleTv.text = item.title?.trim().orEmpty()
-            contentTv.text = ArticleTextFormatter.formatBody(item.content)
-            metaTv.text = ArticleTextFormatter.buildReadingMeta(item.content)
+            // DataBinding: 绑定 item 数据，XML 会自动更新 Title, Content, Meta 和 DateBadge
+            binding.item = item
+            binding.executePendingBindings()
+
             updateFavoriteButton()
 
             setupGallery(item.picUrl)
-            scrollView.post { updateReadingProgress(scrollView.scrollY) }
+            binding.descScrollView.post { updateReadingProgress(binding.descScrollView.scrollY) }
         } else {
             showErrorState("未找到相关历史事件详情")
         }
     }
 
     private fun showErrorState(message: String) {
-        loadingLayout.visibility = View.GONE
-        scrollView.visibility = View.GONE
-        errorLayout.visibility = View.VISIBLE
-        errorTv.text = message
+        binding.descLoadingLayout.visibility = View.GONE
+        binding.descScrollView.visibility = View.GONE
+        binding.descErrorLayout.visibility = View.VISIBLE
+        binding.descErrorTv.text = message
     }
 
     private fun setupGallery(picList: List<HistoryDescBean.ResultBean.PicUrlBean>?) {
         validPics = picList.orEmpty().filter { !it.url.isNullOrBlank() }
         if (validPics.isEmpty()) {
-            gallerySection.visibility = View.GONE
+            binding.descGallerySection.visibility = View.GONE
             return
         }
 
-        gallerySection.visibility = View.VISIBLE
+        binding.descGallerySection.visibility = View.VISIBLE
         selectedPicIndex = 0
         renderSelectedPic()
 
         if (validPics.size > 1) {
-            thumbScroll.visibility = View.VISIBLE
+            binding.descThumbScroll.visibility = View.VISIBLE
             renderThumbnails()
         } else {
-            thumbScroll.visibility = View.GONE
+            binding.descThumbScroll.visibility = View.GONE
         }
     }
 
@@ -319,21 +286,21 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             .load(url)
             .fit()
             .centerCrop()
-            .into(picIv)
+            .into(binding.descIvPic)
 
         val caption = pic.pic_title?.trim().orEmpty()
         val counter = if (validPics.size > 1) "(${selectedPicIndex + 1}/${validPics.size}) " else ""
         if (caption.isNotEmpty() || validPics.size > 1) {
-            picCaptionTv.text = "${counter}${caption.ifEmpty { "点击图片查看大图" }}"
-            picCaptionTv.visibility = View.VISIBLE
+            binding.descTvPicCaption.text = "${counter}${caption.ifEmpty { "点击图片查看大图" }}"
+            binding.descTvPicCaption.visibility = View.VISIBLE
         } else {
-            picCaptionTv.text = "点击图片查看大图"
-            picCaptionTv.visibility = View.VISIBLE
+            binding.descTvPicCaption.text = "点击图片查看大图"
+            binding.descTvPicCaption.visibility = View.VISIBLE
         }
     }
 
     private fun renderThumbnails() {
-        thumbContainer.removeAllViews()
+        binding.descThumbContainer.removeAllViews()
         val sizePx = dpToPx(64)
         val marginPx = dpToPx(8)
         val padPx = dpToPx(2)
@@ -364,7 +331,7 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
                     renderThumbnails()
                 }
             }
-            thumbContainer.addView(wrapper)
+            binding.descThumbContainer.addView(wrapper)
         }
     }
 
@@ -421,6 +388,11 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
+        activeDialog?.dismiss()
+        activeDialog = dialog
+        dialog.setOnDismissListener {
+            Picasso.get().cancelRequest(fullIv)
+        }
         dialog.show()
     }
 
@@ -441,17 +413,27 @@ class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDe
         val id = resultBean?.e_id ?: eventId
         val isFav = FavoritesStore.isFavorite(this, id)
         val fireRed = ContextCompat.getColor(this, R.color.fireRed)
-        favBtn.text = if (isFav) "★ 已收藏" else "☆ 收藏"
-        favBtn.setBackgroundResource(
+        binding.descBtnFavorite.text = if (isFav) "★ 已收藏" else "☆ 收藏"
+        binding.descBtnFavorite.setBackgroundResource(
             if (isFav) R.drawable.shichen_chip_selected else R.drawable.shichen_chip_normal
         )
-        favBtn.setTextColor(if (isFav) Color.WHITE else fireRed)
+        binding.descBtnFavorite.setTextColor(if (isFav) Color.WHITE else fireRed)
     }
 
-    private fun handleGallerySwipe(event: MotionEvent): Boolean {
+    private fun handleGallerySwipe(view: View, event: MotionEvent): Boolean {
         if (validPics.size <= 1) return false
         when (event.action) {
-            MotionEvent.ACTION_DOWN -> touchStartX = event.x
+            MotionEvent.ACTION_DOWN -> {
+                touchStartX = event.x
+                touchStartY = event.y
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - touchStartX)
+                val dy = abs(event.y - touchStartY)
+                if (dx > dy && dx > dpToPx(8)) {
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+            }
             MotionEvent.ACTION_UP -> {
                 val dx = event.x - touchStartX
                 if (abs(dx) > dpToPx(48)) {

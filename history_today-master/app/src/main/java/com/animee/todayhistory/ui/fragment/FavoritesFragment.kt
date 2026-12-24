@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
@@ -230,7 +230,10 @@ private fun FavoritesScreen(
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(filtered, key = { it.e_id ?: it.title.orEmpty() }) { item ->
+                itemsIndexed(
+                    filtered,
+                    key = { index, item -> "${item.e_id?.takeIf { it.isNotBlank() } ?: item.title.orEmpty()}_$index" }
+                ) { _, item ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = FavPaperCard,

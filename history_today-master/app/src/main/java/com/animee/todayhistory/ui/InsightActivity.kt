@@ -410,10 +410,10 @@ private fun QuizTab(
     val questions = remember(events, roundSeed) {
         AlmanacInsightHelper.generateQuiz(events, maxQuestions = 5)
     }
-    var currentIndex by remember(roundSeed) { mutableIntStateOf(0) }
-    var selectedOption by remember(roundSeed, currentIndex) { mutableStateOf<Int?>(null) }
-    var score by remember(roundSeed) { mutableIntStateOf(0) }
-    var finished by remember(roundSeed) { mutableStateOf(false) }
+    var currentIndex by remember(events, roundSeed) { mutableIntStateOf(0) }
+    var selectedOption by remember(events, roundSeed, currentIndex) { mutableStateOf<Int?>(null) }
+    var score by remember(events, roundSeed) { mutableIntStateOf(0) }
+    var finished by remember(events, roundSeed) { mutableStateOf(false) }
 
     if (questions.isEmpty()) {
         Box(

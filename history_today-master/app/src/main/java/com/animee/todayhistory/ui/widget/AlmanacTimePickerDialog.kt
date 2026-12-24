@@ -7,9 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.Window
-import android.widget.NumberPicker
-import android.widget.TextView
-import com.animee.todayhistory.R
+import com.animee.todayhistory.databinding.DialogAlmanacTimePickerBinding
 
 /**
  * 传统黄历风格的自定义时间选择弹窗（时/分滚轮）
@@ -21,51 +19,66 @@ class AlmanacTimePickerDialog(
     private val onTimeSelected: (hour: Int, minute: Int) -> Unit
 ) : Dialog(context) {
 
+    private val binding: DialogAlmanacTimePickerBinding
+
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = LayoutInflater.from(context).inflate(R.layout.dialog_almanac_time_picker, null)
-        setContentView(root)
+        // 使用 DataBindingUtil 或 inflate
+        binding = DialogAlmanacTimePickerBinding.inflate(LayoutInflater.from(context))
+        setContentView(binding.root)
+
+        setupWindow()
+        setupTimePickers(initialHour, initialMinute)
+
+        // 初始化数据（使用裁剪后的滚轮值）
+        updateBinding(binding.timePickerHour.value, binding.timePickerMinute.value)
+
+        binding.timeBtnCancel.setOnClickListener { dismiss() }
+        binding.timeBtnConfirm.setOnClickListener {
+            onTimeSelected(binding.timePickerHour.value, binding.timePickerMinute.value)
+            dismiss()
+        }
+    }
+
+    private fun setupWindow() {
         window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window?.setLayout(
             (context.resources.displayMetrics.widthPixels * 0.84f).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+    }
 
-        val previewTv = root.findViewById<TextView>(R.id.time_tv_preview)
-        val hourPicker = root.findViewById<NumberPicker>(R.id.time_picker_hour)
-        val minutePicker = root.findViewById<NumberPicker>(R.id.time_picker_minute)
+    private fun setupTimePickers(h: Int, m: Int) {
+        val hourLabels = Array(24) { String.format("%02d", it) }
+        val minuteLabels = Array(60) { String.format("%02d", it) }
 
-        val twoDigitFormatter = NumberPicker.Formatter { value -> String.format("%02d", value) }
-
-        hourPicker.apply {
+        binding.timePickerHour.apply {
             minValue = 0
             maxValue = 23
-            value = initialHour.coerceIn(0, 23)
+            displayedValues = hourLabels
+            value = h.coerceIn(0, 23)
             wrapSelectorWheel = true
-            setFormatter(twoDigitFormatter)
+            setOnValueChangedListener { _, _, newVal ->
+                updateBinding(newVal, binding.timePickerMinute.value)
+            }
         }
-        minutePicker.apply {
+
+        binding.timePickerMinute.apply {
             minValue = 0
             maxValue = 59
-            value = initialMinute.coerceIn(0, 59)
+            displayedValues = minuteLabels
+            value = m.coerceIn(0, 59)
             wrapSelectorWheel = true
-            setFormatter(twoDigitFormatter)
+            setOnValueChangedListener { _, _, newVal ->
+                updateBinding(binding.timePickerHour.value, newVal)
+            }
         }
+    }
 
-        fun updatePreview() {
-            previewTv.text = String.format("%02d:%02d", hourPicker.value, minutePicker.value)
-        }
-
-        updatePreview()
-        hourPicker.setOnValueChangedListener { _, _, _ -> updatePreview() }
-        minutePicker.setOnValueChangedListener { _, _, _ -> updatePreview() }
-
-        root.findViewById<TextView>(R.id.time_btn_cancel).setOnClickListener {
-            dismiss()
-        }
-        root.findViewById<TextView>(R.id.time_btn_confirm).setOnClickListener {
-            onTimeSelected(hourPicker.value, minutePicker.value)
-            dismiss()
-        }
+    private fun updateBinding(h: Int, m: Int) {
+        binding.hour = h
+        binding.minute = m
+        // 强制执行绑定，立即更新预览 TextView
+        binding.executePendingBindings()
     }
 }
