@@ -1,76 +1,72 @@
-# TodayHistory (历史上的今天)
+# TodayHistory (History Today)
 
 <p align="left">
   <a href="README.md">简体中文</a> | <strong>English</strong>
 </p>
 
-An Android application (Kotlin) that combines the **Traditional Chinese Almanac (Lao Huang Li)** with **Today in History**. Styled in warm parchment cream and deep crimson seal accents, it features offline caching, a home screen widget, daily morning brief notifications, tear-off calendar poster generation, personal anniversaries, and a Jetpack Compose insight & quiz screen.
+An Android app (Kotlin) combining the **Traditional Chinese Almanac (Lao Huang Li)** with **Today in History**. Designed in a warm parchment-and-vermilion seal aesthetic, it features a **cat-historian adaptive launcher icon**, a **seamless parchment splash screen**, and a **single-Activity + 4-Fragment architecture with a persistent Jetpack Compose floating parchment navigation island**, offering offline caching, a home widget, exact-alarm morning briefs, tear-off calendar posters, personal anniversaries, and interactive quizzes.
 
 ## Core Features
 
-### 1. Lao Huang Li & Real-Time Shichen Timeline
-- Displays today's Gregorian date, lunar date, weekday, Pengzu taboos, five elements, clash/evil direction, auspicious/inauspicious deities, and Yi/Ji (suitable/avoid) items.
-- Activates the `laohuangli/h` endpoint with a **current shichen card + horizontally scrollable 12-shichen timeline**, automatically highlighting and scrolling to the active time period.
-- Supports both real Juhe API ranges (e.g. `"23:00 - 00:59"`, `"11:00 - 12:59"`) and short ranges (e.g. `"11-13"`).
-- **Horizontal swipe date switching** on the home screen (swipe left for next day, right for previous day, avoiding gesture conflict with the shichen strip) plus a **custom rounded calendar grid dialog** (`AlmanacDatePickerDialog` with a "Back to Today" shortcut).
+### 1. Navigation & Brand Visuals
+- **Single-Activity + 4 Fragments**: `MainActivity` hosts `HomeFragment` (Almanac), `FavoritesFragment` (Favorites), `InsightFragment` (Fun/Insights), and `MineFragment` (Me) using `show/hide` transactions to preserve state.
+- **Compose Floating Island Navigation**: Persistent `FloatingAlmanacNavBar` anchored at the bottom with automatic `navigationBarsPadding()`.
+- **Cat-Historian Adaptive Icon & Splash Screen**: Full-density square/round icons + Android Adaptive Icon (`#F2EBD9` parchment background) paired with an OEM-compatible first-frame parchment transition overlay.
 
-### 2. Today in History (List, Era Filter, Search & Favorites)
-- Previews the first 5 events on the home screen; tap the footer to view the full list (`HistoryActivity`).
-- Filter by era: **All / Ancient (<1840) / Early Modern (1840–1949) / Contemporary (≥1950) / Favorites**.
-- Real-time keyword search across titles and dates with a clear button.
-- Local favorites (`SharedPreferences` + `Gson`), synced between the list and detail screens.
+### 2. Traditional Almanac & Real-Time Shichen Timeline
+- Displays solar/lunar dates, weekday, **24 solar terms & traditional festival badges**, **daily poetry quote**, **check-in streak**, Pengzu taboos, Five Elements, Clash/Sha, auspicious/inauspicious deities, and Yi/Ji guidance.
+- Uses `laohuangli/h` to power a **current Shichen card + horizontal 12-Shichen timeline**, auto-highlighting and centering the active hour (supports both `"23:00 - 00:59"` and `"11-13"` formats).
+- Supports **horizontal swipe date switching** and a **custom rounded calendar grid dialog** (`AlmanacDatePickerDialog`) with a "Back to Today" shortcut.
 
-### 3. Paper-Style Detail Reader (`HistoryDescActivity`)
-- Cleans raw API paragraphs with Chinese first-line indents, paragraph spacing, word count, and estimated reading time.
-- Top-bar **4-level font size switcher** with persistence (Small / Standard / Large / Extra Large) and a **real-time reading progress bar**.
-- **Multi-image gallery** with thumbnail switcher, horizontal swipe gesture, captions with `(1/N)` counter, and tap-to-view fullscreen preview.
-- Includes loading state, retry button, copy full text, text summary share, and poster share.
+### 3. Today in History (List, Era Filter, Search & Favorites)
+- Home preview of the top 5 events; tap through to the full list (`HistoryActivity`).
+- Filter by era (**All / Ancient (<1840) / Modern Era (1840–1949) / Contemporary (≥1950) / Favorites**) and search by title or date keywords.
+- Local favorites (`FavoritesStore`) synced live across the dedicated Compose **Favorites** tab, list screen, and detail reader.
 
-### 4. Tear-Off Calendar Poster Generation & Sharing
-- Renders a `1080×1620` tear-off calendar poster directly via `Canvas` (crimson header, perforation dots & side notches, large red day number, weekday/lunar date, Yi/Ji tags, history event card, and photo).
-- Accessible from both the **home screen** (fetches the first event's details automatically to include summary & photo, gracefully falling back if unavailable) and the **detail screen**.
-- Preview dialog matches the app's rounded almanac dialog style, supporting **Share** via `FileProvider` and **Save to Gallery** (`Pictures/HistoryToday`, Android 10+ with no storage permission required).
+### 4. Parchment Article Reader (`HistoryDescActivity`)
+- Cleans raw API body text with Chinese full-width first-line indents and paragraph spacing, displaying word count and estimated reading time.
+- 4-step persistent font sizing, live reading progress bar, **multi-image gallery** (thumbnail strip, horizontal swipe, captions, `(1/N)` counter, fullscreen viewer), copy-full-text, text summary share, and poster share.
 
-### 5. Home Screen Widget
-- Resizable `4×2` almanac-style AppWidget (`TodayHistoryWidgetProvider`).
-- Shows the date, lunar date, Yi/Ji, and top historical event while reusing today's cached data; includes a manual refresh button, tap-to-open home, and direct navigation to event details.
+### 5. Tear-Off Calendar Poster Generator & Sharing
+- Draws a `1080×1620` tear-off calendar poster via `Canvas`, available from both Home (auto-fetches top event detail for summary & photo with graceful fallback) and the Detail Reader.
+- Unified rounded almanac preview dialog with `FileProvider` **Share** and **Save to Gallery** (`Pictures/HistoryToday`).
 
-### 6. Daily Morning Brief Notifications
-- Scheduled daily via `AlarmManager.setAndAllowWhileIdle()` (no `SCHEDULE_EXACT_ALARM` permission needed), with boot recovery (`RECEIVE_BOOT_COMPLETED`).
-- Custom rounded settings dialog with enable/disable toggle, custom time picker (`AlmanacTimePickerDialog`), instant preview notification, and Android 13+ `POST_NOTIFICATIONS` runtime permission handling.
+### 6. Home Screen Widget
+- Resizable `4×2` almanac-style widget (`TodayHistoryWidgetProvider`) showing date, lunar date, Yi/Ji, and top event with quick refresh, home launch, and deep-link to event detail.
 
-### 7. "My Special Day" Anniversaries & Birthday History (`MyDayActivity`)
-- Save multiple birthdays or anniversaries (add, rename, switch, long-press to delete).
-- Displays days elapsed/remaining, full years passed, and countdown to the next anniversary (handles leap-year Feb 29).
-- Queries that day's almanac and historical events, pinning and badging **same-year events** at the top.
+### 7. Daily Morning Brief (Exact Alarms + High-Importance Channel)
+- Declares `SCHEDULE_EXACT_ALARM`: uses `AlarmManager.setExactAndAllowWhileIdle()` when permitted on Android 12+, or gracefully falls back and prompts the user to enable **Alarms & reminders** in system settings (auto-upgrading on resume).
+- Uses an `IMPORTANCE_HIGH` notification channel (`daily_morning_brief_v2`), automatically rescheduling on boot, time/timezone changes, and app updates.
 
-### 8. Plain-Language Almanac & History Quiz (`InsightActivity` · Jetpack Compose Pilot)
-- Standalone Jetpack Compose screen seamlessly coexisting with existing XML pages.
-- **Plain-Language Almanac**: Local dictionary & rules translate Pengzu taboos, clash directions, and auspicious/inauspicious deities into modern Chinese with a daily one-liner (works offline; ready to swap for an LLM backend later).
-- **History Quiz**: Auto-generates 4-option year-guessing questions from today's loaded historical events with progress bar, instant feedback, explanations, score summary, and "View Detail" navigation.
+### 8. "My Day" Personal Anniversary / Birthday History (`MyDayActivity`)
+- Manage multiple birthdays/anniversaries (add, rename, switch, long-press delete), showing elapsed/remaining days, anniversary count, and countdown using UTC math (DST-safe, leap-day Feb 29 compatible).
+- Loads the corresponding almanac and historical events, pinning and badging **"Same Year Today"** matches.
 
-### 9. Offline Cache & Error Retry
-- **Local daily cache** (`DailyDataCache`): Caches almanac, shichen, and history events per date to enable offline browsing and reduce API quota usage.
-- **Error banner & retry**: Checks `error_code != 0` and displays a friendly banner with a **Retry** button on failure (bypassing cache to refetch).
+### 9. Insights, History Quiz & "Me" Hub (Jetpack Compose)
+- **Insights Tab (`InsightFragment`)**: Offline plain-language explanations for Pengzu taboos, Clash/Sha, and deities, plus a daily 4-choice history year quiz generated from loaded events.
+- **Me Tab (`MineFragment`)**: Summarizes check-in streaks, total days, and favorites count with quick access to My Day, Favorites, and Morning Brief settings.
+
+### 10. Reliability, Security & Offline Experience
+- Date-keyed offline caching (`DailyDataCache`), strict `error_code != 0` handling, and error banner with retry.
+- API keys injected from `local.properties` into `BuildConfig` (never committed); `HttpLoggingInterceptor` gated behind `BuildConfig.DEBUG`; Release builds enable R8 minification & resource shrinking; Android 12+ backup exclusion rules; tightened component exports and accessibility labels.
 
 ## Tech Stack
 - **Language**: Kotlin `2.2.20`
-- **Build**: Gradle `8.9` / AGP `8.1.2` / `compileSdk 34` / `minSdk 24` / JDK 17
-- **UI**: XML + MVP (core flow) & Jetpack Compose (`compose-bom:2024.06.00` + Material3, `InsightActivity` pilot)
-- **Networking & Async**: Retrofit `2.9.0` + OkHttp `4.11.0` + RxJava3 + Gson `2.10.1` + Picasso `2.8`
-- **Local Storage**: `SharedPreferences` + Gson
-- **Android APIs**: AppWidget, AlarmManager, NotificationCompat, FileProvider, MediaStore
+- **Build**: Gradle `8.9` / AGP `8.1.2` / `compileSdk 34` / `minSdk 24` / JDK `17`
+- **UI**: Single-Activity + 4 Fragments, ViewBinding + DataBinding, Jetpack Compose (`compose-bom:2024.06.00` + Material 3)
+- **Networking & Async**: Retrofit `2.9.0` + OkHttp `4.11.0` + RxJava `3.1.8` + Gson `2.10.1` + Picasso `2.8`
+- **Storage & System**: `SharedPreferences` + Gson, AppWidget, AlarmManager, NotificationCompat, FileProvider, MediaStore
 
-## API Endpoints (Juhe Data)
+## APIs (Juhe Data)
 
 | Purpose | Endpoint | Params |
 | :--- | :--- | :--- |
-| Lao Huang Li | `http://v.juhe.cn/laohuangli/d` | `date=yyyy-MM-dd` |
-| 12 Shichen Hours | `http://v.juhe.cn/laohuangli/h` | `date=yyyy-MM-dd` |
-| Today in History | `http://v.juhe.cn/todayOnhistory/queryEvent` | `date=M/d` |
-| Event Details | `http://v.juhe.cn/todayOnhistory/queryDetail` | `e_id=...` |
+| Daily Almanac | `http://v.juhe.cn/laohuangli/d` | `date=yyyy-MM-dd`, `key` |
+| 12 Shichen Hours | `http://v.juhe.cn/laohuangli/h` | `date=yyyy-MM-dd`, `key` |
+| Today in History | `http://v.juhe.cn/todayOnhistory/queryEvent` | `date=M/d`, `key` |
+| Event Detail | `http://v.juhe.cn/todayOnhistory/queryDetail` | `e_id`, `key` |
 
-> Cleartext HTTP for `v.juhe.cn` and `api.juheapi.com` is allowed via `res/xml/network_security_config.xml`. When migrating to your own backend proxy, simply update `baseUrl` in `RetrofitClient` and move API keys server-side.
+> Plaintext HTTP is allowed only for `v.juhe.cn` and `api.juheapi.com` via `res/xml/network_security_config.xml`. A future backend proxy is planned to keep third-party API keys server-side.
 
 ## Project Structure
 
@@ -79,47 +75,52 @@ history_today-master/
 ├── build.gradle
 └── app/
     ├── build.gradle
+    ├── proguard-rules.pro
     └── src/
         ├── main/
         │   ├── AndroidManifest.xml
         │   ├── java/com/animee/todayhistory/
+        │   │   ├── TodayHistoryApp.kt
         │   │   ├── MainActivity.kt / MainContract.kt / MainModel.kt / MainPresenter.kt
-        │   │   ├── bean/        # Data models (History / HistoryDesc / LaoHuangli / Hours)
-        │   │   ├── data/        # Local stores (DailyDataCache / FavoritesStore / MyDayPrefs)
+        │   │   ├── bean/        # Data models
+        │   │   ├── data/        # CheckInStore / DailyDataCache / FavoritesStore / MyDayPrefs
         │   │   ├── network/     # RetrofitClient / ApiService
-        │   │   ├── poster/      # Tear-off poster data, Canvas renderer, dialog & share/save
-        │   │   ├── reminder/    # Daily morning brief prefs, scheduler & receiver
-        │   │   ├── ui/          # List, Detail, My Day, Insight (Compose)
-        │   │   ├── ui/widget/   # Custom rounded calendar grid & time picker dialogs
-        │   │   ├── util/        # Shichen, calendar grid, formatter, filter, date math, insights
-        │   │   └── widget/      # Home screen AppWidget provider & cache
-        │   └── res/             # Layouts, almanac drawables, XML configs
-        └── test/                # Local unit tests (7 test classes)
+        │   │   ├── poster/      # Tear-off poster renderer, dialog & share/save
+        │   │   ├── reminder/    # Exact-alarm morning brief scheduler & receiver
+        │   │   ├── ui/          # List, reader, My Day, Insight/Mine, 4 Fragments, dialogs & nav bar
+        │   │   ├── util/        # Shichen, solar terms, poetry, calendar, formatting, filters, insights
+        │   │   └── widget/      # Home widget provider & store
+        │   └── res/             # Layouts, drawable-xhdpi, Adaptive Icon, SplashScreen, backup rules
+        └── test/                # 12 local unit test classes
 ```
 
-## Build & Run
+## Build & Test
 
-The Gradle project lives in the nested `history_today-master/` folder:
+The Android Gradle project lives in the nested `history_today-master/` directory:
 
-```bash
-cd history_today-master
+1. Add your Juhe API keys to `history_today-master/local.properties` (gitignored):
+   ```properties
+   JUHE_HISTORY_KEY=your_history_key
+   JUHE_LAOHUANGLI_KEY=your_laohuangli_key
+   ```
+2. Run tests and builds:
+   ```bash
+   cd history_today-master
 
-# Run unit tests and build debug APK
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+   # Run all 12 unit test classes and build Debug APK
+   ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
-# Install directly onto a connected Android device
-./gradlew :app:installDebug
-```
+   # Build Release APK (R8 minification + resource shrinking enabled)
+   ./gradlew :app:assembleRelease
+
+   # Install Debug APK to a connected Android device
+   ./gradlew :app:installDebug
+   ```
 
 ## Recent Changelog
-- **Device fixes & home UX**: Fixed `laohuangli/h` minute-format parsing (`"23:00 - 00:59"` / `"11:00 - 12:59"`); added offline cache, error retry banner, and horizontal swipe date switching; enriched home-screen posters with event summary & photo; refined top spacing, almanac typography, and calendar FAB size.
-- **Tear-off poster**: Added `1080×1620` Canvas poster rendering, unified rounded preview dialog, share, and gallery save (`c0c6638`).
-- **Compose pilot**: Added `InsightActivity` with plain-language almanac explanations and history quiz (`9104ff0`).
-- **Filter/favorites/My Day**: Added era filtering, keyword search, local favorites, gallery swipe, and "My Special Day" page (`e968641`).
-- **Detail reader**: Redesigned into a paper-style reader with Chinese indents, 4 font sizes, reading progress bar, gallery & fullscreen preview (`0db4260`).
-- **Core features**: Added real-time shichen timeline, home screen widget, daily morning brief reminder, and custom rounded calendar/time dialogs (`d2b1605`).
-- **Foundation**: Migrated from Java to Kotlin and replaced raw OkHttp with Retrofit + RxJava3 (`ecbacd5` / `4eb41e0`).
-
-## License
-
-MIT License
+- **Shichen & Dialog DataBinding Fix (`22b9b0e`)**: Bound DataBinding variables properly in `item_shichen_chip.xml` / `HomeFragment.kt` and `dialog_morning_brief.xml` callers, fixing every chip reverting to the `"午时"` hint.
+- **Exact-Alarm Morning Brief (`6267f74`)**: Added `SCHEDULE_EXACT_ALARM` with permission prompt dialog and upgraded to `IMPORTANCE_HIGH` channel `daily_morning_brief_v2`.
+- **Cat-Historian Icon & Splash Screen (`fd2f294`)**: Replaced legacy icon and default robot with adaptive cat-historian seal icon and seamless parchment splash screen.
+- **P0/P2 Engineering Standards (`22cb182`)**: Extracted keys to `local.properties`/`BuildConfig`, enabled R8 + `shrinkResources`, gated OkHttp logging to `DEBUG`, moved `TodayHistoryApp` & `drawable-xhdpi` icons, added backup rules & accessibility descriptions, and cleaned up dead files.
+- **10-Area Audit Fixes (`72e6b84`)**: Resolved DataBinding migration errors, lifecycle/dialog leaks, RxJava races, cross-day cache pollution, widget/receiver timeouts, and leap-year/DST edge cases.
+- **Architecture & Feature Milestones**: Single-Activity + 4 Fragments + Compose floating island (`cbd1146`), solar terms/check-in/daily poetry (`62b917e`), offline cache & retry (`e8eb048`), tear-off posters (`c0c6638`), Compose insights & quiz (`9104ff0`), filters/favorites/My Day (`e968641`), parchment reader (`0db4260`), Shichen timeline/widget/morning brief/custom dialogs (`d2b1605`).
