@@ -2,6 +2,7 @@ package com.animee.todayhistory
 
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -35,9 +36,33 @@ class MainActivity : AppCompatActivity() {
     private var selectedTabState by mutableStateOf(AlmanacNavTab.HOME)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        if (savedInstanceState == null) {
+            binding.splashOverlay.visibility = View.VISIBLE
+            binding.splashOverlay.alpha = 1f
+            binding.splashLogoIv.scaleX = 0.94f
+            binding.splashLogoIv.scaleY = 0.94f
+            binding.splashLogoIv.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220L)
+                .start()
+            binding.splashOverlay.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    binding.splashOverlay.animate()
+                        .alpha(0f)
+                        .setDuration(260L)
+                        .withEndAction {
+                            binding.splashOverlay.visibility = View.GONE
+                        }
+                        .start()
+                }
+            }, 550L)
+        }
 
         if (savedInstanceState == null) {
             if (MainModel.getLaohuangliDate().isEmpty()) {

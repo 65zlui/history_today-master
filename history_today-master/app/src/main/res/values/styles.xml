@@ -6,6 +6,14 @@
         <item name="colorPrimary">@color/fireRed</item>
         <item name="colorPrimaryDark">@color/fireRedDark</item>
         <item name="colorAccent">@color/fireRed</item>
+        <item name="android:windowBackground">@color/mainBg</item>
+    </style>
+
+    <!-- 系统冷启动 SplashScreen 过渡主题（API 24–30 回退为宣纸底 + 居中图标） -->
+    <style name="AppTheme.Starting" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_window_bg</item>
+        <item name="android:statusBarColor">@color/splashBg</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <!-- 传统黄历配色弹窗主题 -->

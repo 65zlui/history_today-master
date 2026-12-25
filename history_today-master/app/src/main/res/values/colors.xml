@@ -4,6 +4,7 @@
     <color name="colorPrimaryDark">@color/fireRedDark</color>
     <color name="colorAccent">@color/fireRed</color>
     <color name="mainBg">#FDF5E6</color>
+    <color name="splashBg">#F2EBD9</color>
     <color name="mainBg2">#fdf6f3</color>
     <color name="fireRed">#B22222</color>
     <color name="fireRedDark">#8E1B1B</color>
