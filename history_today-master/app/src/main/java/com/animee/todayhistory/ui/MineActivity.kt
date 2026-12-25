@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -69,6 +71,7 @@ class MineActivity : ComponentActivity() {
     private var favCountState by mutableStateOf(0)
 
     private var briefDialog: AlertDialog? = null
+    private var exactAlarmDialog: AlertDialog? = null
     private var timePickerDialog: AlmanacTimePickerDialog? = null
     private var pendingBriefAction: (() -> Unit)? = null
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -111,6 +114,9 @@ class MineActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (MorningBriefPrefs.isEnabled(this) && MorningBriefScheduler.canScheduleExactAlarms(this)) {
+            MorningBriefScheduler.scheduleDaily(this)
+        }
         refreshState()
     }
 
@@ -119,6 +125,8 @@ class MineActivity : ComponentActivity() {
         timePickerDialog = null
         briefDialog?.dismiss()
         briefDialog = null
+        exactAlarmDialog?.dismiss()
+        exactAlarmDialog = null
         pendingBriefAction = null
         super.onDestroy()
     }
@@ -179,13 +187,16 @@ class MineActivity : ComponentActivity() {
                 runWithNotificationPermission {
                     MorningBriefPrefs.setEnabled(this, true)
                     MorningBriefScheduler.createNotificationChannel(this)
-                    MorningBriefScheduler.scheduleDaily(this)
+                    val isExact = MorningBriefScheduler.scheduleDaily(this)
                     refreshDialogState()
                     val timeStr = MorningBriefPrefs.formatTime(
                         MorningBriefPrefs.getHour(this),
                         MorningBriefPrefs.getMinute(this)
                     )
                     Toast.makeText(this, "已开启每日 $timeStr 晨报提醒", Toast.LENGTH_SHORT).show()
+                    if (!isExact) {
+                        promptExactAlarmPermission()
+                    }
                 }
             } else {
                 MorningBriefPrefs.setEnabled(this, false)
@@ -205,12 +216,16 @@ class MineActivity : ComponentActivity() {
                 curMinute
             ) { selectedHour, selectedMinute ->
                 MorningBriefPrefs.setTime(this, selectedHour, selectedMinute)
+                var isExact = true
                 if (MorningBriefPrefs.isEnabled(this)) {
-                    MorningBriefScheduler.scheduleDaily(this)
+                    isExact = MorningBriefScheduler.scheduleDaily(this)
                 }
                 refreshDialogState()
                 val formatted = MorningBriefPrefs.formatTime(selectedHour, selectedMinute)
                 Toast.makeText(this, "提醒时间已设为 $formatted", Toast.LENGTH_SHORT).show()
+                if (MorningBriefPrefs.isEnabled(this) && !isExact) {
+                    promptExactAlarmPermission()
+                }
             }
             timePickerDialog = picker
             picker.show()
@@ -228,6 +243,28 @@ class MineActivity : ComponentActivity() {
         }
 
         dialog.show()
+    }
+
+    private fun promptExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (isFinishing || isDestroyed) return
+        exactAlarmDialog?.dismiss()
+        exactAlarmDialog = AlertDialog.Builder(this, R.style.AlmanacDialogTheme)
+            .setTitle("开启准点提醒")
+            .setMessage("为保证晨报在设定时间准点弹出（不被系统省电冻结延迟），请开启「闹钟和提醒」权限。")
+            .setPositiveButton("去开启") { _, _ ->
+                try {
+                    val intent = Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "请在系统设置中开启「闹钟和提醒」权限", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("暂不", null)
+            .show()
     }
 }
 

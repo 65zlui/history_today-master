@@ -23,7 +23,8 @@ import java.util.Calendar
  */
 object MorningBriefScheduler {
 
-    const val CHANNEL_ID = "daily_morning_brief"
+    const val CHANNEL_ID = "daily_morning_brief_v2"
+    private const val LEGACY_CHANNEL_ID = "daily_morning_brief"
     private const val CHANNEL_NAME = "每日历史晨报"
     private const val NOTIFICATION_ID = 10086
     private const val ALARM_REQUEST_CODE = 10087
@@ -47,19 +48,47 @@ object MorningBriefScheduler {
         return target.timeInMillis
     }
 
-    fun scheduleDaily(context: Context) {
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarmManager.canScheduleExactAlarms()
+    }
+
+    /**
+     * 排期每日晨报。
+     * @return true 表示已使用精确闹钟；false 表示缺少精确闹钟权限，已回退为非精确闹钟。
+     */
+    fun scheduleDaily(context: Context): Boolean {
         val hour = MorningBriefPrefs.getHour(context)
         val minute = MorningBriefPrefs.getMinute(context)
         val triggerAt = computeNextTriggerTimeMillis(hour, minute)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = buildAlarmPendingIntent(context)
 
-        // 使用 setAndAllowWhileIdle，无需额外申请 SCHEDULE_EXACT_ALARM 权限
+        if (canScheduleExactAlarms(context)) {
+            return try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAt,
+                    pendingIntent
+                )
+                true
+            } catch (e: SecurityException) {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAt,
+                    pendingIntent
+                )
+                false
+            }
+        }
+
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             triggerAt,
             pendingIntent
         )
+        return false
     }
 
     fun cancel(context: Context) {
@@ -69,14 +98,16 @@ object MorningBriefScheduler {
 
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "每天定时推送今日黄历宜忌与历史上的今天精选事件"
+                enableVibration(true)
             }
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
         }
     }
@@ -149,7 +180,8 @@ object MorningBriefScheduler {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .build()
 
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
