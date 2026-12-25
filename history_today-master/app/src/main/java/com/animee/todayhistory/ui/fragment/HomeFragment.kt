@@ -487,17 +487,19 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
             val display = ShichenHelper.parseDisplay(item.hours)
             val chipBinding = ItemShichenChipBinding.inflate(layoutInflater, headerBinding.mainHeaderShichenContainer, false)
 
-            chipBinding.chipShichenName.text = display.name
-            chipBinding.chipShichenTime.text = if (display.timeRange.isNotEmpty()) display.timeRange else item.hours.orEmpty()
-
             val isSelected = i == selectedShichenIndex
             val isCurrent = i == currentShichenIndex
+
+            chipBinding.name = display.name
+            chipBinding.time = if (display.timeRange.isNotEmpty()) display.timeRange else item.hours.orEmpty()
+            chipBinding.isCurrent = isCurrent
+            chipBinding.executePendingBindings()
+
             chipBinding.root.setBackgroundResource(
                 if (isSelected) R.drawable.shichen_chip_selected else R.drawable.shichen_chip_normal
             )
             chipBinding.chipShichenName.setTextColor(if (isSelected) Color.WHITE else fireRed)
             chipBinding.chipShichenTime.setTextColor(if (isSelected) Color.parseColor("#FFF0DF") else Color.parseColor("#6D5A4B"))
-            chipBinding.chipShichenBadge.visibility = if (isCurrent) View.VISIBLE else View.INVISIBLE
             chipBinding.chipShichenBadge.setTextColor(if (isSelected) Color.parseColor("#FFE4B5") else fireRed)
 
             chipBinding.root.setOnClickListener {

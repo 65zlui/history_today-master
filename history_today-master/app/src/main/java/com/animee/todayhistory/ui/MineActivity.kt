@@ -165,9 +165,10 @@ class MineActivity : ComponentActivity() {
                 MorningBriefPrefs.getHour(this),
                 MorningBriefPrefs.getMinute(this)
             )
-            binding.dialogBriefSwitch.isChecked = enabled
-            binding.dialogBriefStatusTv.text = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
-            binding.dialogBriefTimeTv.text = "$timeStr  >"
+            binding.isEnabled = enabled
+            binding.statusText = if (enabled) "将在每日 $timeStr 推送提醒" else "当前未开启"
+            binding.timeText = timeStr
+            binding.executePendingBindings()
             refreshState()
         }
 
