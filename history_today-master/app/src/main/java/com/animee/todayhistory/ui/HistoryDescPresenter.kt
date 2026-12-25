@@ -3,7 +3,7 @@ package com.animee.todayhistory.ui
 import com.animee.todayhistory.bean.HistoryDescBean
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 
-class HistoryDescPresenter(private var view: HistoryDescContact.View?) : HistoryDescContact.Presenter {
+class HistoryDescPresenter(private var view: HistoryDescContract.View?) : HistoryDescContract.Presenter {
 
     private val compositeDisposable = CompositeDisposable()
 

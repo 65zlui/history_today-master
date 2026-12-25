@@ -46,7 +46,7 @@ object MainModel {
 
     fun getHistoryDate(): String = currentHistoryDate
 
-    fun UpdateTime(year: Int, month: Int, dayOfMonth: Int) {
+    fun updateTime(year: Int, month: Int, dayOfMonth: Int) {
         this.month = month + 1
         this.day = dayOfMonth
         currentLaohuangliDate = String.format("%04d-%02d-%02d", year, month + 1, dayOfMonth)
@@ -70,7 +70,7 @@ object MainModel {
         val newYear = cal.get(Calendar.YEAR)
         val newMonthZeroBased = cal.get(Calendar.MONTH)
         val newDay = cal.get(Calendar.DAY_OF_MONTH)
-        UpdateTime(newYear, newMonthZeroBased, newDay)
+        updateTime(newYear, newMonthZeroBased, newDay)
         return Triple(newYear, newMonthZeroBased + 1, newDay)
     }
 

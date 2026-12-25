@@ -2,4 +2,6 @@
     <string name="app_name">TodayHistory</string>
     <string name="widget_name">今日黄历与历史</string>
     <string name="format_time">%1$02d:%2$02d</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_share">分享</string>
 </resources>

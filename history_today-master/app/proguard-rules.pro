@@ -12,10 +12,47 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Keep line number information if enabled later
 #-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Generic signatures and annotations required for Retrofit, Gson, and RxJava reflection
+-keepattributes Signature, *Annotation*, EnclosingMethod, InnerClasses
+
+# Keep data models used for Gson deserialization and Intent extras
+-keep class com.animee.todayhistory.bean.** { *; }
+
+# Keep generated DataBinding classes
+-keep class com.animee.todayhistory.databinding.** { *; }
+
+# Retrofit 2
+-keep class retrofit2.** { *; }
+-keepclasseswithmembers interface * {
+    @retrofit2.http.* <methods>;
+}
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-dontwarn retrofit2.**
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn javax.annotation.**
+
+# OkHttp 3 / Okio
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# Gson
+-keep class com.google.gson.** { *; }
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# RxJava 3
+-dontwarn io.reactivex.rxjava3.**
+-keepclassmembers class io.reactivex.rxjava3.** { *; }

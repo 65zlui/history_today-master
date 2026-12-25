@@ -2,6 +2,12 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+
 android {
     namespace "com.animee.todayhistory"
     compileSdkVersion 34
@@ -13,17 +19,25 @@ android {
         versionName "1.0"
         multiDexEnabled false
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "JUHE_HISTORY_KEY", "\"${localProps.getProperty('JUHE_HISTORY_KEY', '')}\""
+        buildConfigField "String", "JUHE_LAOHUANGLI_KEY", "\"${localProps.getProperty('JUHE_LAOHUANGLI_KEY', '')}\""
     }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
     kotlinOptions {
         jvmTarget = '1.8'
     }
     buildFeatures {
+        buildConfig true
         compose true
         viewBinding true
         dataBinding true

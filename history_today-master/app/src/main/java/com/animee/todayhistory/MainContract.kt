@@ -19,6 +19,6 @@ interface MainContract {
         fun getHuangLi()
         fun getHuangLiHours()
         fun getHistory()
-        fun UpdateTime(year: Int, month: Int, dayOfMonth: Int)
+        fun updateTime(year: Int, month: Int, dayOfMonth: Int)
     }
 }

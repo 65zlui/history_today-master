@@ -1,5 +1,6 @@
 package com.animee.todayhistory.network
 
+import com.animee.todayhistory.BuildConfig
 import com.google.gson.GsonBuilder
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -25,10 +26,12 @@ object RetrofitClient {
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
             .also { builder ->
-                val loggingInterceptor = HttpLoggingInterceptor().apply {
-                    level = HttpLoggingInterceptor.Level.BODY
+                if (BuildConfig.DEBUG) {
+                    val loggingInterceptor = HttpLoggingInterceptor().apply {
+                        level = HttpLoggingInterceptor.Level.BODY
+                    }
+                    builder.addInterceptor(loggingInterceptor)
                 }
-                builder.addInterceptor(loggingInterceptor)
             }
             .build()
 

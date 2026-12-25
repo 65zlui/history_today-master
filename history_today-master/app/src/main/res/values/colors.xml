@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
+    <color name="colorPrimary">@color/fireRed</color>
+    <color name="colorPrimaryDark">@color/fireRedDark</color>
+    <color name="colorAccent">@color/fireRed</color>
     <color name="mainBg">#FDF5E6</color>
     <color name="mainBg2">#fdf6f3</color>
     <color name="fireRed">#B22222</color>
+    <color name="fireRedDark">#8E1B1B</color>
+    <color name="inkPrimary">#3E2E23</color>
+    <color name="inkSecondary">#6D5A4B</color>
 </resources>

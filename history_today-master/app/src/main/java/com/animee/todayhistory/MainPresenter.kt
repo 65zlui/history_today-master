@@ -1,5 +1,6 @@
 package com.animee.todayhistory
 
+import com.animee.todayhistory.BuildConfig
 import com.animee.todayhistory.bean.HistoryBean
 import com.animee.todayhistory.bean.LaoHuangliBean
 import com.animee.todayhistory.bean.LaoHuangliHoursBean
@@ -61,8 +62,8 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
         compositeDisposable.add(disposable)
     }
 
-    override fun UpdateTime(year: Int, month: Int, dayOfMonth: Int) {
-        MainModel.UpdateTime(year, month, dayOfMonth)
+    override fun updateTime(year: Int, month: Int, dayOfMonth: Int) {
+        MainModel.updateTime(year, month, dayOfMonth)
     }
 
     override fun loadGet(his: String) {
@@ -77,7 +78,7 @@ class MainPresenter(private var mainView: MainContract.MainView?) : MainContract
     }
 
     companion object {
-        internal const val HISTORY_KEY = "c53a9df1c3c9fe91a73bafea02234b18"
-        internal const val LAOHUANGLI_KEY = "530ccafe6316f9854db36e58a3b81c2a"
+        internal val HISTORY_KEY: String = BuildConfig.JUHE_HISTORY_KEY
+        internal val LAOHUANGLI_KEY: String = BuildConfig.JUHE_LAOHUANGLI_KEY
     }
 }

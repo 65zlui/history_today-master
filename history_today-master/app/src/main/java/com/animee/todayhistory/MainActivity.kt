@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
                 val m = parts.getOrNull(1)?.toIntOrNull()
                 val d = parts.getOrNull(2)?.toIntOrNull()
                 if (y != null && m != null && d != null) {
-                    MainModel.UpdateTime(y, m - 1, d)
+                    MainModel.updateTime(y, m - 1, d)
                 }
             } else if (MainModel.getLaohuangliDate().isEmpty()) {
                 MainModel.getTime()

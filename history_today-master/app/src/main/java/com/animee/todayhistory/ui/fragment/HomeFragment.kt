@@ -306,7 +306,7 @@ class HomeFragment : Fragment(), View.OnClickListener, MainContract.MainView {
             initMonth,
             initDay
         ) { year, monthZeroBased, dayOfMonth ->
-            presenter?.UpdateTime(year, monthZeroBased, dayOfMonth)
+            presenter?.updateTime(year, monthZeroBased, dayOfMonth)
             loadCurrentDateData(forceRefresh = false)
         }.show()
     }

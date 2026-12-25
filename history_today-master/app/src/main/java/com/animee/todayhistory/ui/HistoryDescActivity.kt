@@ -38,7 +38,7 @@ import com.squareup.picasso.Picasso
 import java.util.Calendar
 import kotlin.math.abs
 
-class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDescContact.View {
+class HistoryDescActivity : AppCompatActivity(), View.OnClickListener, HistoryDescContract.View {
 
     private val TAG = "HistoryDescActivity"
     private lateinit var binding: ActivityHistoryDescBinding

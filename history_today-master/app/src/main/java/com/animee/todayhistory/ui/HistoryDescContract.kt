@@ -2,7 +2,7 @@ package com.animee.todayhistory.ui
 
 import com.animee.todayhistory.bean.HistoryDescBean
 
-interface HistoryDescContact {
+interface HistoryDescContract {
     interface View {
         fun showResult(bean: HistoryDescBean)
     }

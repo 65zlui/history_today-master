@@ -25,7 +25,7 @@ import java.util.Calendar
  * @param initialYear 初始年份
  * @param initialMonth 初始月份（1..12）
  * @param initialDay 初始日期（1..31）
- * @param onDateSelected 确认回调，monthZeroBased 为 0..11（与 DatePickerDialog / MainModel.UpdateTime 保持一致）
+ * @param onDateSelected 确认回调，monthZeroBased 为 0..11（与 DatePickerDialog / MainModel.updateTime 保持一致）
  */
 class AlmanacDatePickerDialog(
     context: Context,
