@@ -22,6 +22,7 @@ import com.animee.todayhistory.databinding.ActivityMyDayBinding
 import com.animee.todayhistory.databinding.DialogSaveSpecialDayBinding
 import com.animee.todayhistory.network.RetrofitClient
 import com.animee.todayhistory.ui.widget.AlmanacDatePickerDialog
+import com.animee.todayhistory.util.HistoricalPeersHelper
 import com.animee.todayhistory.util.MyDayHelper
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -74,6 +75,14 @@ class MyDayActivity : AppCompatActivity() {
         binding.myDayPickBtn.setOnClickListener { openDatePicker(forNewSave = false) }
         binding.myDaySaveBtn.setOnClickListener { showSaveDialog() }
         binding.myDayShareBtn.setOnClickListener { shareMyDay() }
+        binding.myDayPeersBtn.setOnClickListener {
+            val age = HistoricalPeersHelper.calculateAge(selectedYear, selectedMonth, selectedDay)
+            val intent = Intent(this, HistoricalPeersActivity::class.java).apply {
+                putExtra(HistoricalPeersActivity.EXTRA_AGE, age)
+                putExtra(HistoricalPeersActivity.EXTRA_BIRTH_YEAR, selectedYear)
+            }
+            startActivity(intent)
+        }
     }
 
     private fun initInitialDate() {

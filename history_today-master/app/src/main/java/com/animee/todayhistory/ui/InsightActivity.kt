@@ -10,15 +10,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +30,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,13 +51,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.animee.todayhistory.R
 import com.animee.todayhistory.bean.HistoryBean
+import com.animee.todayhistory.data.QuizProgressStore
+import com.animee.todayhistory.data.QuizProgressStore.HistorianRank
 import com.animee.todayhistory.util.AlmanacInsightHelper
 import com.animee.todayhistory.util.AlmanacInsightHelper.InsightCardData
+import com.animee.todayhistory.util.DynastyHelper.Dynasty
 
 private val ParchmentBg = Color(0xFFFDF5E6)
 private val PaperCard = Color(0xFFFFFDF9)
@@ -140,10 +153,13 @@ internal fun InsightScreen(
     initialTab: Int,
     showBackButton: Boolean = true,
     bottomPaddingDp: Int = 28,
+    refreshTrigger: Int = 0,
     onBack: () -> Unit,
     onOpenEventDetail: (eventId: String, eventDate: String?) -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
+    val context = LocalContext.current
+    var progressState by remember(refreshTrigger) { mutableStateOf(QuizProgressStore.getState(context)) }
 
     Column(
         modifier = Modifier
@@ -154,7 +170,7 @@ internal fun InsightScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(52.dp)
                 .padding(horizontal = 8.dp)
         ) {
             if (showBackButton) {
@@ -170,58 +186,74 @@ internal fun InsightScreen(
                 )
             }
             Text(
-                text = "趣味解读",
+                text = "趣味",
                 color = InkDark,
-                fontSize = 17.sp,
+                fontSize = 18.sp,
+                fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center)
             )
-            Text(
-                text = "Compose",
-                color = InkMuted,
-                fontSize = 10.sp,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp)
-            )
         }
 
-        HorizontalDivider(thickness = 1.dp, color = FireRed)
-
-        // 双 Tab 胶囊切换
-        Row(
+        // Claude 风格三段胶囊切换条
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFFF2EBD9),
+            border = BorderStroke(1.dp, BorderSand)
         ) {
-            TabPill(
-                text = "黄历白话",
-                selected = selectedTab == 0,
-                modifier = Modifier.weight(1f),
-                onClick = { selectedTab = 0 }
-            )
-            TabPill(
-                text = "历史问答",
-                selected = selectedTab == 1,
-                modifier = Modifier.weight(1f),
-                onClick = { selectedTab = 1 }
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                TabPill(
+                    text = "黄历白话",
+                    selected = selectedTab == 0,
+                    modifier = Modifier.weight(1f),
+                    onClick = { selectedTab = 0 }
+                )
+                TabPill(
+                    text = "历史问答",
+                    selected = selectedTab == 1,
+                    modifier = Modifier.weight(1f),
+                    onClick = { selectedTab = 1 }
+                )
+                TabPill(
+                    text = "朝代段位",
+                    selected = selectedTab == 2,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        progressState = QuizProgressStore.getState(context)
+                        selectedTab = 2
+                    }
+                )
+            }
         }
 
-        if (selectedTab == 0) {
-            PlainTalkTab(
+        when (selectedTab) {
+            0 -> PlainTalkTab(
                 dateLabel = dateLabel,
                 yinli = yinli,
                 oneLiner = oneLiner,
                 cards = cards,
                 bottomPaddingDp = bottomPaddingDp
             )
-        } else {
-            QuizTab(
+            1 -> QuizTab(
                 events = events,
                 bottomPaddingDp = bottomPaddingDp,
-                onOpenEventDetail = onOpenEventDetail
+                onOpenEventDetail = onOpenEventDetail,
+                onCorrectAnswer = { eventId, eventDate ->
+                    progressState = QuizProgressStore.recordCorrectAnswer(context, eventId, eventDate)
+                }
+            )
+            else -> RankAndDynastyTab(
+                progressState = progressState,
+                bottomPaddingDp = bottomPaddingDp,
+                onGoQuiz = { selectedTab = 1 }
             )
         }
     }
@@ -236,21 +268,30 @@ private fun TabPill(
 ) {
     Surface(
         modifier = modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(36.dp)
+            .clip(RoundedCornerShape(999.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) FireRed else Color.White,
-        border = BorderStroke(1.dp, if (selected) FireRed else BorderSand)
+        shape = RoundedCornerShape(999.dp),
+        color = if (selected) PaperCard else Color.Transparent,
+        border = if (selected) BorderStroke(0.5.dp, BorderSand) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                color = if (selected) Color.White else FireRed,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                color = if (selected) FireRed else InkMuted,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             )
         }
+    }
+}
+
+private fun rankAvatarRes(rank: HistorianRank): Int {
+    return when (rank) {
+        HistorianRank.SHUTONG -> R.drawable.cat_rank_shutong
+        HistorianRank.XIUCAI -> R.drawable.cat_rank_xiucai
+        HistorianRank.HANLIN -> R.drawable.cat_rank_hanlin
+        HistorianRank.TAISHILING -> R.drawable.cat_rank_taishiling
     }
 }
 
@@ -404,7 +445,8 @@ private fun ExpandableInsightCard(card: InsightCardData) {
 private fun QuizTab(
     events: List<HistoryBean.ResultBean>,
     bottomPaddingDp: Int,
-    onOpenEventDetail: (eventId: String, eventDate: String?) -> Unit
+    onOpenEventDetail: (eventId: String, eventDate: String?) -> Unit,
+    onCorrectAnswer: (eventId: String?, eventDate: String?) -> Unit
 ) {
     var roundSeed by remember { mutableIntStateOf(0) }
     val questions = remember(events, roundSeed) {
@@ -580,6 +622,7 @@ private fun QuizTab(
                                         selectedOption = idx
                                         if (idx == question.correctIndex) {
                                             score++
+                                            onCorrectAnswer(question.eventId, question.eventDate)
                                         }
                                     }
                                     .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -649,6 +692,263 @@ private fun QuizTab(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RankAndDynastyTab(
+    progressState: QuizProgressStore.ProgressState,
+    bottomPaddingDp: Int,
+    onGoQuiz: () -> Unit
+) {
+    var previewRank by remember(progressState.rank) { mutableStateOf(progressState.rank) }
+    var expandedDynastyId by remember { mutableStateOf<String?>(Dynasty.TANG_SONG.id) }
+    val dynasties = Dynasty.entries
+    val isPreviewingOther = previewRank != progressState.rank
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = bottomPaddingDp.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // 小猫史官段位卡
+        item {
+            val rank = progressState.rank
+            val progress = QuizProgressStore.rankProgress(progressState.totalCorrect)
+            val nextThreshold = rank.nextThreshold
+            val remain = if (nextThreshold != null) (nextThreshold - progressState.totalCorrect).coerceAtLeast(0) else 0
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = PaperCard,
+                border = BorderStroke(1.dp, BorderSand),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = rankAvatarRes(previewRank)),
+                            contentDescription = previewRank.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(CircleShape)
+                                .border(1.5.dp, BorderSand, CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isPreviewingOther) {
+                                    "预览段位：${previewRank.title}"
+                                } else {
+                                    "当前段位：${rank.title}"
+                                },
+                                color = InkDark,
+                                fontSize = 20.sp,
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(5.dp))
+                            Text(
+                                text = when {
+                                    isPreviewingOther -> "累计答对 ${previewRank.minCorrect} 题即可解锁"
+                                    rank.nextTitle != null -> "已答对 ${progressState.totalCorrect} 题 · 距「${rank.nextTitle}」还差 $remain 题"
+                                    else -> "已答对 ${progressState.totalCorrect} 题 · 已登顶最高史官段位"
+                                },
+                                color = InkMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = FireRed,
+                        trackColor = Color(0xFFF2EBD9)
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        HistorianRank.entries.forEach { step ->
+                            val isCurrent = step == rank
+                            val isPreviewed = step == previewRank
+                            val unlocked = progressState.totalCorrect >= step.minCorrect
+                            Text(
+                                text = step.title,
+                                color = when {
+                                    isCurrent || isPreviewed -> FireRed
+                                    unlocked -> InkDark
+                                    else -> InkMuted
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = if (isCurrent || isPreviewed) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { previewRank = step }
+                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 朝代时间轴标题
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "朝代时间轴",
+                    color = InkDark,
+                    fontSize = 17.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "点击展开 · 答对解锁",
+                    color = InkMuted,
+                    fontSize = 11.sp
+                )
+            }
+        }
+
+        // 竖向朝代节点列表
+        itemsIndexed(dynasties, key = { _, d -> d.id }) { index, dynasty ->
+            val unlocked = (progressState.dynastyCounts[dynasty] ?: 0).coerceAtMost(dynasty.targetCount)
+            val isExpanded = expandedDynastyId == dynasty.id
+            val isFirst = index == 0
+            val isLast = index == dynasties.lastIndex
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 左侧时间轴竖线 + 圆点
+                Box(
+                    modifier = Modifier
+                        .width(28.dp)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(modifier = Modifier.fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .align(Alignment.CenterHorizontally)
+                                .background(if (isFirst) Color.Transparent else if (unlocked > 0) FireRed else BorderSand)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .align(Alignment.CenterHorizontally)
+                                .background(if (isLast) Color.Transparent else if (unlocked > 0) FireRed else BorderSand)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(if (isExpanded) 14.dp else 10.dp)
+                            .clip(CircleShape)
+                            .background(if (unlocked > 0 || isExpanded) FireRed else ParchmentBg)
+                            .border(
+                                width = 2.dp,
+                                color = if (unlocked > 0 || isExpanded) FireRed else BorderSand,
+                                shape = CircleShape
+                            )
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = PaperCard,
+                    border = BorderStroke(
+                        width = if (isExpanded) 1.dp else 0.8.dp,
+                        color = if (isExpanded) FireRed.copy(alpha = 0.45f) else BorderSand
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable {
+                            expandedDynastyId = if (isExpanded) null else dynasty.id
+                        }
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = dynasty.label,
+                                color = InkDark,
+                                fontSize = 16.sp,
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (unlocked > 0) SoftRedBg else Color(0xFFF2EBD9)
+                            ) {
+                                Text(
+                                    text = if (unlocked > 0) "已解锁 $unlocked/${dynasty.targetCount}" else "待探索 0/${dynasty.targetCount}",
+                                    color = if (unlocked > 0) FireRed else InkMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(visible = isExpanded) {
+                            Column(modifier = Modifier.padding(top = 10.dp)) {
+                                Text(
+                                    text = dynasty.periodDesc,
+                                    color = InkMuted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "去答历史题 →",
+                                    color = FireRed,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { onGoQuiz() }
+                                        .padding(vertical = 2.dp)
+                                )
                             }
                         }
                     }

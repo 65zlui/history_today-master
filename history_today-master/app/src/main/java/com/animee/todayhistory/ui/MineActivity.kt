@@ -100,6 +100,9 @@ class MineActivity : ComponentActivity() {
                     onOpenMyDay = {
                         startActivity(Intent(this, MyDayActivity::class.java))
                     },
+                    onOpenHistoricalPeers = {
+                        startActivity(Intent(this, HistoricalPeersActivity::class.java))
+                    },
                     onOpenFavorites = {
                         val intent = Intent(this, HistoryActivity::class.java).apply {
                             putExtra(HistoryActivity.EXTRA_INITIAL_FILTER, HistoryFilter.FAVORITES.name)
@@ -279,6 +282,7 @@ internal fun MineScreen(
     bottomPaddingDp: Int = 16,
     onBack: () -> Unit,
     onOpenMyDay: () -> Unit,
+    onOpenHistoricalPeers: () -> Unit = {},
     onOpenFavorites: () -> Unit,
     onOpenMorningBrief: () -> Unit
 ) {
@@ -347,6 +351,13 @@ internal fun MineScreen(
                 subtitle = "记录生日与纪念日，查看同年今日与天数",
                 badge = null,
                 onClick = onOpenMyDay
+            )
+
+            MenuCard(
+                title = "历史上的同龄人",
+                subtitle = "看看历史名人在你这个年纪正在干什么",
+                badge = null,
+                onClick = onOpenHistoricalPeers
             )
 
             MenuCard(

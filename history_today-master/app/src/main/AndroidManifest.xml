@@ -52,6 +52,10 @@
             android:name=".ui.MineActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.HistoricalPeersActivity"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -12,6 +12,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import com.animee.todayhistory.util.DailyPoetryHelper
+import com.animee.todayhistory.util.HistoricalPeersHelper.HistoricalPeer
 
 /**
  * 使用 Canvas 直接绘制「撕历」风格海报（1080 x 1620），不依赖任何 View 截图
@@ -51,6 +52,113 @@ object PosterRenderer {
         val validPhoto = photo?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
         drawEventCard(canvas, data, validPhoto, maxOf(1090f, yiJiBottom + 24f))
         drawFooter(canvas, data)
+        return bitmap
+    }
+
+    /** 绘制「历史上的同龄人」撕历风格海报（1080 x 1620） */
+    fun renderPeersPoster(age: Int, birthYear: Int?, peers: List<HistoricalPeer>): Bitmap {
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val w = WIDTH.toFloat()
+
+        canvas.drawColor(CREAM)
+        val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 6f
+            color = FIRE_RED
+        }
+        canvas.drawRect(24f, 24f, w - 24f, HEIGHT - 24f, framePaint)
+
+        // 顶栏
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FIRE_RED }
+        canvas.drawRect(24f, 24f, w - 24f, 240f, bg)
+        val titlePaint = textPaint(Color.WHITE, 64f, bold = true).apply {
+            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.14f
+        }
+        canvas.drawText("历史上的同龄人", w / 2, 132f, titlePaint)
+        val subPaint = textPaint(Color.parseColor("#FFE4B5"), 32f, bold = false).apply {
+            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.18f
+        }
+        canvas.drawText("与 你 同 岁 的 历 史 瞬 间", w / 2, 194f, subPaint)
+
+        drawPerforation(canvas)
+
+        // 大号年龄
+        val agePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = FIRE_RED
+            textSize = 230f
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("$age 岁", w / 2, 505f, agePaint)
+
+        if (birthYear != null) {
+            val yearPaint = textPaint(MUTED, 38f, bold = false).apply {
+                textAlign = Paint.Align.CENTER
+                letterSpacing = 0.08f
+            }
+            canvas.drawText("${birthYear}年生 · 岁月同辉", w / 2, 575f, yearPaint)
+        }
+
+        // 最多展示 3 张同龄人卡片
+        var cardTop = 640f
+        val cardLeft = 72f
+        val cardRight = w - 72f
+        val cardHeight = 250f
+        val cardGap = 34f
+        val cardFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PAPER }
+        val cardBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            color = SAND
+        }
+        val tagFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FBEAEA") }
+
+        val displayedPeers = peers.take(3)
+        if (displayedPeers.isEmpty()) {
+            val emptyPaint = textPaint(MUTED, 36f, bold = false).apply { textAlign = Paint.Align.CENTER }
+            canvas.drawText("暂无同龄人物数据", w / 2, cardTop + 140f, emptyPaint)
+        } else {
+            displayedPeers.forEach { peer ->
+                val rect = RectF(cardLeft, cardTop, cardRight, cardTop + cardHeight)
+                canvas.drawRoundRect(rect, 28f, 28f, cardFill)
+                canvas.drawRoundRect(rect, 28f, 28f, cardBorder)
+
+                // 朝代胶囊标签
+                val tagPaint = textPaint(FIRE_RED, 28f, bold = true)
+                val tagWidth = tagPaint.measureText(peer.dynasty) + 44f
+                val tagRect = RectF(cardLeft + 44f, cardTop + 34f, cardLeft + 44f + tagWidth, cardTop + 82f)
+                canvas.drawRoundRect(tagRect, 24f, 24f, tagFill)
+                canvas.drawText(peer.dynasty, tagRect.left + 22f, tagRect.top + 34f, tagPaint)
+
+                val metaPaint = textPaint(MUTED, 28f, bold = false).apply { textAlign = Paint.Align.RIGHT }
+                canvas.drawText("${peer.age}岁 · ${peer.yearLabel}", cardRight - 44f, cardTop + 68f, metaPaint)
+
+                val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = INK
+                    textSize = 54f
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                }
+                canvas.drawText(peer.name, cardLeft + 44f, cardTop + 148f, namePaint)
+
+                val linePaint = textPaint(MUTED, 34f, bold = false)
+                val layout = buildLayout(peer.headline, linePaint, (cardRight - cardLeft - 88f).toInt(), maxLines = 2)
+                canvas.save()
+                canvas.translate(cardLeft + 44f, cardTop + 172f)
+                layout.draw(canvas)
+                canvas.restore()
+
+                cardTop += cardHeight + cardGap
+            }
+        }
+
+        val footPaint = textPaint(Color.parseColor("#8A7665"), 28f, bold = false).apply {
+            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.08f
+        }
+        canvas.drawText("—— 历史上的今天 · 岁月不欺少年心 ——", w / 2, 1558f, footPaint)
         return bitmap
     }
 

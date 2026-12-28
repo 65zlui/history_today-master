@@ -28,6 +28,7 @@ import com.animee.todayhistory.data.FavoritesStore
 import com.animee.todayhistory.databinding.DialogMorningBriefBinding
 import com.animee.todayhistory.reminder.MorningBriefPrefs
 import com.animee.todayhistory.reminder.MorningBriefScheduler
+import com.animee.todayhistory.ui.HistoricalPeersActivity
 import com.animee.todayhistory.ui.MineScreen
 import com.animee.todayhistory.ui.MyDayActivity
 import com.animee.todayhistory.ui.widget.AlmanacNavTab
@@ -81,6 +82,9 @@ class MineFragment : Fragment() {
                         onBack = {},
                         onOpenMyDay = {
                             startActivity(Intent(requireContext(), MyDayActivity::class.java))
+                        },
+                        onOpenHistoricalPeers = {
+                            startActivity(Intent(requireContext(), HistoricalPeersActivity::class.java))
                         },
                         onOpenFavorites = {
                             (activity as? MainActivity)?.selectTab(AlmanacNavTab.FAVORITES)

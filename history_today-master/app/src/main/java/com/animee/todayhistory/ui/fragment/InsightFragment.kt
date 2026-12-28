@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -28,6 +29,7 @@ class InsightFragment : Fragment() {
     private var oneLinerState by mutableStateOf("")
     private var cardsState by mutableStateOf<List<AlmanacInsightHelper.InsightCardData>>(emptyList())
     private var eventsState by mutableStateOf<List<HistoryBean.ResultBean>>(emptyList())
+    private var progressRefreshTrigger by mutableIntStateOf(0)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,6 +50,7 @@ class InsightFragment : Fragment() {
                         initialTab = 0,
                         showBackButton = false,
                         bottomPaddingDp = 104,
+                        refreshTrigger = progressRefreshTrigger,
                         onBack = {},
                         onOpenEventDetail = { eventId, eventDate ->
                             val ctx = context ?: return@InsightScreen
@@ -76,6 +79,7 @@ class InsightFragment : Fragment() {
     }
 
     fun refreshFromHome() {
+        progressRefreshTrigger++
         val snapshot = (activity as? MainActivity)?.getHomeSnapshot() ?: return
         val r = snapshot.huangLi?.result
         dateLabelState = snapshot.date

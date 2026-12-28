@@ -258,6 +258,18 @@
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/my_day_peers_btn"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/shichen_chip_normal"
+                        android:gravity="center"
+                        android:text="查看与你同岁的历史名人  →"
+                        android:textColor="@color/fireRed"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- 当天老黄历 -->
