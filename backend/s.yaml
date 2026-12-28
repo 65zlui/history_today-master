@@ -1,0 +1,30 @@
+edition: 3.0.0
+name: todayhistory-backend
+access: "default"
+
+resources:
+  todayhistory-api:
+    component: fc3
+    props:
+      region: cn-hangzhou
+      functionName: todayhistory-api
+      runtime: custom-container
+      cpu: 0.5
+      memorySize: 512
+      timeout: 30
+      instanceConcurrency: 16
+      customContainerConfig:
+        image: ${env('FC_IMAGE_URI')}
+        port: 9000
+      environmentVariables:
+        PORT: "9000"
+        JVM_PROFILE: "serverless"
+      triggers:
+        - triggerName: http-trigger
+          triggerType: http
+          triggerConfig:
+            authType: anonymous
+            methods:
+              - GET
+              - POST
+              - OPTIONS

@@ -1,0 +1,26 @@
+server:
+  port: ${PORT:9000}
+  compression:
+    enabled: true
+    min-response-size: 1024
+  undertow:
+    threads:
+      io: 2
+      worker: 16
+    buffer-size: 1024
+
+spring:
+  application:
+    name: todayhistory-backend
+  main:
+    banner-mode: off
+    lazy-initialization: true
+  jmx:
+    enabled: false
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    root: INFO
+    com.animee.todayhistory.backend: INFO

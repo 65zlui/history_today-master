@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    private const val BASE_URL_V = "http://v.juhe.cn"
+    private val BASE_URL_V: String = BuildConfig.API_BASE_URL.ifBlank { "http://v.juhe.cn" }
 
     private val _apiService: ApiService by lazy {
         createApiService()

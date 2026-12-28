@@ -21,6 +21,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "JUHE_HISTORY_KEY", "\"${localProps.getProperty('JUHE_HISTORY_KEY', '')}\""
         buildConfigField "String", "JUHE_LAOHUANGLI_KEY", "\"${localProps.getProperty('JUHE_LAOHUANGLI_KEY', '')}\""
+        buildConfigField "String", "API_BASE_URL", "\"${localProps.getProperty('API_BASE_URL', 'http://v.juhe.cn')}\""
     }
     buildTypes {
         release {
