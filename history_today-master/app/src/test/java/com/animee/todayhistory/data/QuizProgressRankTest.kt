@@ -28,4 +28,16 @@ class QuizProgressRankTest {
         assertEquals(1f, QuizProgressStore.rankProgress(40), 0.001f)
         assertEquals(1f, QuizProgressStore.rankProgress(88), 0.001f)
     }
+
+    @Test
+    fun overallRankProgress_alignsWithFourMilestones() {
+        assertEquals(0f, QuizProgressStore.overallRankProgress(0), 0.001f)
+        assertEquals(1f / 6f, QuizProgressStore.overallRankProgress(5), 0.001f)
+        assertEquals(1f / 3f, QuizProgressStore.overallRankProgress(10), 0.001f)
+        assertEquals(0.5f, QuizProgressStore.overallRankProgress(15), 0.001f)
+        assertEquals(2f / 3f, QuizProgressStore.overallRankProgress(20), 0.001f)
+        assertEquals(5f / 6f, QuizProgressStore.overallRankProgress(30), 0.001f)
+        assertEquals(1f, QuizProgressStore.overallRankProgress(40), 0.001f)
+        assertEquals(1f, QuizProgressStore.overallRankProgress(88), 0.001f)
+    }
 }

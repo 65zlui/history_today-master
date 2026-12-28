@@ -725,7 +725,7 @@ private fun RankAndDynastyTab(
         // 小猫史官段位卡
         item {
             val rank = progressState.rank
-            val progress = QuizProgressStore.rankProgress(progressState.totalCorrect)
+            val progress = QuizProgressStore.overallRankProgress(progressState.totalCorrect)
             val nextThreshold = rank.nextThreshold
             val remain = if (nextThreshold != null) (nextThreshold - progressState.totalCorrect).coerceAtLeast(0) else 0
 
@@ -775,15 +775,23 @@ private fun RankAndDynastyTab(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    LinearProgressIndicator(
-                        progress = { progress },
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
-                            .clip(RoundedCornerShape(999.dp)),
-                        color = FireRed,
-                        trackColor = Color(0xFFF2EBD9)
-                    )
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFF2EBD9))
+                    ) {
+                        if (progress > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(progress)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(FireRed)
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 

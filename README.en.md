@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong>
 </p>
 
-An Android app (Kotlin) combining the **Traditional Chinese Almanac (Lao Huang Li)** with **Today in History**. Designed in a warm parchment-and-vermilion seal aesthetic, it features a **cat-historian adaptive launcher icon**, a **seamless parchment splash screen**, and a **single-Activity + 4-Fragment architecture with a persistent Jetpack Compose floating parchment navigation island**, offering offline caching, a home widget, exact-alarm morning briefs, tear-off calendar posters, personal anniversaries, and interactive quizzes.
+An Android app (Kotlin) combining the **Traditional Chinese Almanac (Lao Huang Li)** with **Today in History**. Designed in a warm parchment-and-vermilion seal aesthetic, it features a **cat-historian adaptive launcher icon**, a **seamless parchment splash screen**, and a **single-Activity + 4-Fragment architecture with a persistent Jetpack Compose floating parchment navigation island**, offering offline caching, a home widget, exact-alarm morning briefs, tear-off calendar posters, personal anniversaries, **Historical Peers**, and a **Dynasty Timeline with 4-tier Cat Historian Ranks**.
 
 ## Core Features
 
@@ -15,20 +15,20 @@ An Android app (Kotlin) combining the **Traditional Chinese Almanac (Lao Huang L
 
 ### 2. Traditional Almanac & Real-Time Shichen Timeline
 - Displays solar/lunar dates, weekday, **24 solar terms & traditional festival badges**, **daily poetry quote**, **check-in streak**, Pengzu taboos, Five Elements, Clash/Sha, auspicious/inauspicious deities, and Yi/Ji guidance.
-- Uses `laohuangli/h` to power a **current Shichen card + horizontal 12-Shichen timeline**, auto-highlighting and centering the active hour (supports both `"23:00 - 00:59"` and `"11-13"` formats).
+- Uses `laohuangli/h` to power a **current Shichen card + horizontal 12-Shichen timeline**, auto-highlighting and centering the active hour (supports `"23:00 - 00:59"`, `"11-13"`, and shorthand formats).
 - Supports **horizontal swipe date switching** and a **custom rounded calendar grid dialog** (`AlmanacDatePickerDialog`) with a "Back to Today" shortcut.
 
 ### 3. Today in History (List, Era Filter, Search & Favorites)
 - Home preview of the top 5 events; tap through to the full list (`HistoryActivity`).
-- Filter by era (**All / Ancient (<1840) / Modern Era (1840–1949) / Contemporary (≥1950) / Favorites**) and search by title or date keywords.
+- Filter by era (**All / Ancient / Modern Era / Contemporary / Favorites**) and search by title or date keywords.
 - Local favorites (`FavoritesStore`) synced live across the dedicated Compose **Favorites** tab, list screen, and detail reader.
 
 ### 4. Parchment Article Reader (`HistoryDescActivity`)
 - Cleans raw API body text with Chinese full-width first-line indents and paragraph spacing, displaying word count and estimated reading time.
-- 4-step persistent font sizing, live reading progress bar, **multi-image gallery** (thumbnail strip, horizontal swipe, captions, `(1/N)` counter, fullscreen viewer), copy-full-text, text summary share, and poster share.
+- 4-step persistent font sizing, live reading progress bar, **multi-image gallery** (thumbnail strip, horizontal swipe, captions, `(1/N)` counter, fullscreen viewer), copy-full-text, text share, and poster share.
 
-### 5. Tear-Off Calendar Poster Generator & Sharing
-- Draws a `1080×1620` tear-off calendar poster via `Canvas`, available from both Home (auto-fetches top event detail for summary & photo with graceful fallback) and the Detail Reader.
+### 5. Tear-Off Calendar Posters & Peer Posters
+- Draws `1080×1620` tear-off calendar posters via `Canvas`, available from Home (auto-fetches top event detail for summary & photo), the Detail Reader, and **Historical Peers**.
 - Unified rounded almanac preview dialog with `FileProvider` **Share** and **Save to Gallery** (`Pictures/HistoryToday`).
 
 ### 6. Home Screen Widget
@@ -38,13 +38,15 @@ An Android app (Kotlin) combining the **Traditional Chinese Almanac (Lao Huang L
 - Declares `SCHEDULE_EXACT_ALARM`: uses `AlarmManager.setExactAndAllowWhileIdle()` when permitted on Android 12+, or gracefully falls back and prompts the user to enable **Alarms & reminders** in system settings (auto-upgrading on resume).
 - Uses an `IMPORTANCE_HIGH` notification channel (`daily_morning_brief_v2`), automatically rescheduling on boot, time/timezone changes, and app updates.
 
-### 8. "My Day" Personal Anniversary / Birthday History (`MyDayActivity`)
-- Manage multiple birthdays/anniversaries (add, rename, switch, long-press delete), showing elapsed/remaining days, anniversary count, and countdown using UTC math (DST-safe, leap-day Feb 29 compatible).
-- Loads the corresponding almanac and historical events, pinning and badging **"Same Year Today"** matches.
+### 8. "My Day" & "Historical Peers"
+- **My Day (`MyDayActivity`)**: Manage multiple birthdays/anniversaries (add, rename, switch, long-press delete) using DST-safe UTC math (leap-day Feb 29 compatible), pinning **"Same Year Today"** matches.
+- **Historical Peers (`HistoricalPeersActivity`)**: Editorial Compose screen with 40+ curated Chinese & world historical figures across ages 10–80. Auto-calculates age from saved birthdays, lets users switch ages, expand stories, and generate tear-off **Historical Peers** posters.
 
-### 9. Insights, History Quiz & "Me" Hub (Jetpack Compose)
-- **Insights Tab (`InsightFragment`)**: Offline plain-language explanations for Pengzu taboos, Clash/Sha, and deities, plus a daily 4-choice history year quiz generated from loaded events.
-- **Me Tab (`MineFragment`)**: Summarizes check-in streaks, total days, and favorites count with quick access to My Day, Favorites, and Morning Brief settings.
+### 9. Insights, History Quiz, Dynasty Timeline & 4-Tier Cat Historian Rank
+- 3-segment pill toggle: **Plain Talk | History Quiz | Dynasty & Rank**.
+- **Plain Talk**: Offline plain-language explanations for Pengzu taboos, Clash/Sha, and deities.
+- **History Quiz**: Daily 4-choice history year quiz generated from loaded events.
+- **Dynasty & Rank (`QuizProgressStore` + `DynastyHelper`)**: Correct answers unlock **Shutong / 书童 (0) → Xiucai / 秀才 (10) → Hanlin / 翰林 (20) → Taishiling / 太史令 (40)** with **4 distinct hand-drawn cat-historian avatars**, a milestone-aligned segmented progress bar (tap any rank to preview its avatar & threshold), and a vertical **Dynasty Timeline** (Pre-Qin / Qin-Han / Tang-Song / Ming-Qing / Modern).
 
 ### 10. Reliability, Security & Offline Experience
 - Date-keyed offline caching (`DailyDataCache`), strict `error_code != 0` handling, and error banner with retry.
@@ -83,15 +85,15 @@ history_today-master/
         │   │   ├── TodayHistoryApp.kt
         │   │   ├── MainActivity.kt / MainContract.kt / MainModel.kt / MainPresenter.kt
         │   │   ├── bean/        # Data models
-        │   │   ├── data/        # CheckInStore / DailyDataCache / FavoritesStore / MyDayPrefs
+        │   │   ├── data/        # CheckInStore / DailyDataCache / FavoritesStore / MyDayPrefs / QuizProgressStore
         │   │   ├── network/     # RetrofitClient / ApiService
-        │   │   ├── poster/      # Tear-off poster renderer, dialog & share/save
+        │   │   ├── poster/      # Tear-off & Historical Peers poster renderer, dialog & share/save
         │   │   ├── reminder/    # Exact-alarm morning brief scheduler & receiver
-        │   │   ├── ui/          # List, reader, My Day, Insight/Mine, 4 Fragments, dialogs & nav bar
-        │   │   ├── util/        # Shichen, solar terms, poetry, calendar, formatting, filters, insights
+        │   │   ├── ui/          # List, reader, My Day, Historical Peers, Insight/Mine, 4 Fragments, dialogs & nav bar
+        │   │   ├── util/        # Shichen, solar terms, poetry, dynasty, peers, calendar, formatting, filters, insights
         │   │   └── widget/      # Home widget provider & store
-        │   └── res/             # Layouts, drawable-xhdpi, Adaptive Icon, SplashScreen, backup rules
-        └── test/                # 12 local unit test classes
+        │   └── res/             # Layouts, drawable-xhdpi, 4 cat rank avatars, Adaptive Icon, SplashScreen, backup rules
+        └── test/                # 15 local unit test classes
 ```
 
 ## Build & Test
@@ -107,7 +109,7 @@ The Android Gradle project lives in the nested `history_today-master/` directory
    ```bash
    cd history_today-master
 
-   # Run all 12 unit test classes and build Debug APK
+   # Run all 15 unit test classes and build Debug APK
    ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
    # Build Release APK (R8 minification + resource shrinking enabled)
@@ -118,9 +120,13 @@ The Android Gradle project lives in the nested `history_today-master/` directory
    ```
 
 ## Recent Changelog
-- **Shichen & Dialog DataBinding Fix (`22b9b0e`)**: Bound DataBinding variables properly in `item_shichen_chip.xml` / `HomeFragment.kt` and `dialog_morning_brief.xml` callers, fixing every chip reverting to the `"午时"` hint.
+- **Rank Progress Bar Alignment Fix**: Added `QuizProgressStore.overallRankProgress()` to map the 4 rank milestones (`书童=0`, `秀才=10`, `翰林=20`, `太史令=40`) evenly onto the progress bar and replaced the default `LinearProgressIndicator` stop-dot artifact.
+- **Historical Peers & Dynasty Rank (`323246c`)**: Added `HistoricalPeersActivity` with tear-off poster sharing, Dynasty Timeline & 4-tier Cat Historian Rank with 4 unique avatars, cross-test fixes (dialog lifecycle, age/birth-year consistency, `rememberSaveable`, cross-entry sync), and 3 new unit test suites.
+- **Shichen & Dialog DataBinding Fix (`22b9b0e`)**: Bound DataBinding variables properly in `item_shichen_chip.xml` and `dialog_morning_brief.xml` callers.
 - **Exact-Alarm Morning Brief (`6267f74`)**: Added `SCHEDULE_EXACT_ALARM` with permission prompt dialog and upgraded to `IMPORTANCE_HIGH` channel `daily_morning_brief_v2`.
 - **Cat-Historian Icon & Splash Screen (`fd2f294`)**: Replaced legacy icon and default robot with adaptive cat-historian seal icon and seamless parchment splash screen.
-- **P0/P2 Engineering Standards (`22cb182`)**: Extracted keys to `local.properties`/`BuildConfig`, enabled R8 + `shrinkResources`, gated OkHttp logging to `DEBUG`, moved `TodayHistoryApp` & `drawable-xhdpi` icons, added backup rules & accessibility descriptions, and cleaned up dead files.
+- **P0/P2 Engineering Standards (`22cb182`)**: Extracted keys to `BuildConfig`, enabled R8 + `shrinkResources`, gated OkHttp logging to `DEBUG`, added backup rules & accessibility descriptions.
 - **10-Area Audit Fixes (`72e6b84`)**: Resolved DataBinding migration errors, lifecycle/dialog leaks, RxJava races, cross-day cache pollution, widget/receiver timeouts, and leap-year/DST edge cases.
-- **Architecture & Feature Milestones**: Single-Activity + 4 Fragments + Compose floating island (`cbd1146`), solar terms/check-in/daily poetry (`62b917e`), offline cache & retry (`e8eb048`), tear-off posters (`c0c6638`), Compose insights & quiz (`9104ff0`), filters/favorites/My Day (`e968641`), parchment reader (`0db4260`), Shichen timeline/widget/morning brief/custom dialogs (`d2b1605`).
+
+## License
+This project is open source under the MIT License.

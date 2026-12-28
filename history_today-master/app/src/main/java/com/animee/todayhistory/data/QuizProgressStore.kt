@@ -56,6 +56,25 @@ object QuizProgressStore {
         return ((safe - rank.minCorrect).toFloat() / span.toFloat()).coerceIn(0f, 1f)
     }
 
+    /**
+     * 按 4 阶里程碑（书童=0、秀才=10、翰林=20、太史令=40）等距映射到 0f..1f 整体进度条。
+     */
+    fun overallRankProgress(totalCorrect: Int): Float {
+        val safe = totalCorrect.coerceAtLeast(0)
+        return when {
+            safe >= HistorianRank.TAISHILING.minCorrect -> 1f
+            safe >= HistorianRank.HANLIN.minCorrect -> {
+                (2f / 3f) + ((safe - 20).toFloat() / 20f) * (1f / 3f)
+            }
+            safe >= HistorianRank.XIUCAI.minCorrect -> {
+                (1f / 3f) + ((safe - 10).toFloat() / 10f) * (1f / 3f)
+            }
+            else -> {
+                (safe.toFloat() / 10f) * (1f / 3f)
+            }
+        }.coerceIn(0f, 1f)
+    }
+
     fun getState(context: Context): ProgressState {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val total = prefs.getInt(KEY_TOTAL_CORRECT, 0).coerceAtLeast(0)

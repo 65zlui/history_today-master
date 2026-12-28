@@ -4,18 +4,18 @@
   <strong>简体中文</strong> | <a href="README.en.md">English</a>
 </p>
 
-一款结合**传统老黄历**与**历史上的今天**的 Android 应用（Kotlin），采用米黄宣纸底色与朱砂印章风格，配备**小猫史官自适应图标**与**无缝宣纸启动屏**，基于**单 Activity + 4 Fragment + Jetpack Compose 悬浮宣纸岛**架构，支持离线缓存、桌面小组件、精确闹钟每日晨报、撕历海报生成、个人纪念日与趣味问答等功能。
+一款结合**传统老黄历**与**历史上的今天**的 Android 应用（Kotlin），采用温暖的宣纸底色与朱砂印章风格，配备**小猫史官自适应图标**与**无缝宣纸启动屏**，基于**单 Activity + 4 Fragment + Jetpack Compose 悬浮宣纸岛**架构，支持离线缓存、桌面小组件、精确闹钟每日晨报、撕历海报生成、个人纪念日、「历史上的同龄人」以及「朝代时间轴 · 四阶小猫史官段位」。
 
 ## 核心功能
 
 ### 1. 导航与品牌视觉
 - **单 Activity + 4 Fragment**：`MainActivity` 承载 `HomeFragment`（黄历）、`FavoritesFragment`（收藏）、`InsightFragment`（趣味）、`MineFragment`（我的），采用 `show/hide` 切换保留状态。
-- **Compose 悬浮宣纸岛**：`FloatingAlmanacNavBar` 常驻底部，自动适配导航栏内边距。
-- **小猫史官自适应图标 & 冷启动屏**：支持 Android Adaptive Icon（宣纸底色 `#F2EBD9` + 全密度方形/圆形图标）及兼容国产 ROM 的首帧宣纸过渡层。
+- **Compose 悬浮宣纸岛**：`FloatingAlmanacNavBar` 常驻底部，自动适配系统导航栏 `navigationBarsPadding()`。
+- **小猫史官自适应图标 & 冷启动屏**：支持 Android Adaptive Icon（`#F2EBD9` 宣纸底色 + 全密度方形/圆形图标），搭配兼容 Android 7–16 与国产 ROM 的首帧宣纸过渡层。
 
 ### 2. 老黄历 & 十二时辰实时时间轴
-- 展示公历、农历、星期、**二十四节气/传统节日标签**、**每日一签诗词**、**连续打卡天数**、彭祖百忌、五行、冲煞、吉神宜趋、凶神宜忌与宜/忌。
-- 盘活 `laohuangli/h` 接口，提供**当前时辰卡片 + 十二时辰横向滑动条**，自动高亮并滚动到当下时辰（兼容 `"23:00 - 00:59"`、`"11-13"` 等格式）。
+- 默认展示公历、农历、星期、**二十四节气/传统节日标签**、**每日一签诗词**、**连续打卡天数**、彭祖百忌、五行、冲煞、吉神宜趋、凶神宜忌与宜/忌。
+- 盘活 `laohuangli/h` 接口，提供**当前时辰卡片 + 十二时辰横向滑动条**，自动高亮并滚动到当下时辰（兼容 `"23:00 - 00:59"`、`"11-13"` 等多种格式）。
 - 支持**首页左右滑动切日期**与**自定义圆角月历网格弹窗**（`AlmanacDatePickerDialog`，内置「回到今天」）。
 
 ### 3. 历史上的今天（列表、筛选、搜索、收藏）
@@ -26,23 +26,26 @@
 - 自动清洗正文并添加中文首行缩进与段间距，展示字数与预计阅读时间。
 - 四档字号记忆切换、实时阅读进度条、多图画廊（缩略图/手势切图/图注/全屏预览）、复制全文、文字分享与海报分享。
 
-### 5. 「撕历风格」日历海报生成与分享
-- `Canvas` 绘制 `1080×1620` 撕历海报，支持首页（自动补齐摘要与配图）与详情页生成。
+### 5. 「撕历风格」日历海报与同龄人海报
+- `Canvas` 绘制 `1080×1620` 撕历海报，支持从首页（自动补齐首条事件摘要与配图）、详情页与「历史上的同龄人」页生成。
 - 统一圆角黄历风格预览弹窗，支持 `FileProvider` 分享及保存至相册（`Pictures/HistoryToday`）。
 
 ### 6. 桌面小组件（Widget）
 - `4×2` 可拉伸黄历风格小组件（`TodayHistoryWidgetProvider`），支持刷新、打开首页与直达详情页。
 
 ### 7. 每日历史晨报（精确闹钟 + 高优先级通知）
-- 接入 `SCHEDULE_EXACT_ALARM` 权限：已授权时使用 `setExactAndAllowWhileIdle()` 准点唤醒，未授权时弹窗引导开启并在返回后自动升级。
+- 接入 `SCHEDULE_EXACT_ALARM` 权限：Android 12+ 已授权时使用 `setExactAndAllowWhileIdle()` 准点唤醒，未授权时弹窗引导前往系统「闹钟和提醒」开启，返回后自动升级。
 - 使用 `IMPORTANCE_HIGH` 通知渠道（`daily_morning_brief_v2`），支持开机、时间/时区变更及应用更新后自动恢复排期。
 
-### 8. 「我的那一天」个人纪念日 / 生日历史（`MyDayActivity`）
-- 支持多纪念日管理（新增、编辑、切换、长按删除），UTC 日历精确计算天数/周年/倒计时，兼容闰年 2 月 29 日，并置顶标注「同年今日」。
+### 8. 「我的那一天」&「历史上的同龄人」
+- **我的那一天（`MyDayActivity`）**：支持多纪念日管理（新增、编辑、切换、长按删除），UTC 日历精确计算天数/周年/倒计时，兼容闰年 2 月 29 日，并置顶标注「同年今日」。
+- **历史上的同龄人（`HistoricalPeersActivity`）**：借鉴极简编辑风排布，内置 40+ 位古今中外历史人物同龄典故库（覆盖 10–80 岁），联动生日自动计算年龄，支持切换年龄、查看典故详情与一键生成同龄人撕历海报。
 
-### 9. 趣味解读、历史问答与「我的」中心（Jetpack Compose）
-- **趣味 Tab（`InsightFragment`）**：彭祖百忌/冲煞/吉神凶神白话解读 + 基于当天事件的四选一年份冷知识问答。
-- **我的 Tab（`MineFragment`）**：汇总打卡天数与收藏数，集中管理「我的那一天」「我的收藏」与「每日晨报」。
+### 9. 趣味页：黄历白话、历史问答、朝代时间轴 & 四阶小猫史官段位
+- 顶部分段胶囊切换：`黄历白话 | 历史问答 | 朝代段位`。
+- **黄历白话**：本地词典离线解读彭祖百忌、冲煞与吉神凶神。
+- **历史问答**：基于当天事件自动生成四选一年份冷知识问答。
+- **朝代段位（`QuizProgressStore` + `DynastyHelper`）**：累计答对题目解锁 **书童（0 题）→ 秀才（10 题）→ 翰林（20 题）→ 太史令（40 题）**，配备 **4 张独立手绘小猫段位头像**、4 阶等距对齐进度条（支持点击预览各阶头像与门槛）及竖向 **朝代时间轴**（先秦 / 秦汉 / 唐宋 / 明清 / 近现代）。
 
 ### 10. 稳定性、安全与离线体验
 - 按日期离线缓存（`DailyDataCache`）、错误提示条与重试按钮。
@@ -81,15 +84,15 @@ history_today-master/
         │   │   ├── TodayHistoryApp.kt
         │   │   ├── MainActivity.kt / MainContract.kt / MainModel.kt / MainPresenter.kt
         │   │   ├── bean/        # 数据模型
-        │   │   ├── data/        # CheckInStore / DailyDataCache / FavoritesStore / MyDayPrefs
+        │   │   ├── data/        # CheckInStore / DailyDataCache / FavoritesStore / MyDayPrefs / QuizProgressStore
         │   │   ├── network/     # RetrofitClient / ApiService
-        │   │   ├── poster/      # 撕历海报绘制、预览与分享/保存
+        │   │   ├── poster/      # 撕历海报 & 同龄人海报绘制、预览弹窗与分享/保存
         │   │   ├── reminder/    # 每日晨报精确闹钟调度与广播接收器
-        │   │   ├── ui/          # 列表、详情、我的那一天、趣味/我的、4 Fragment、自定义弹窗与悬浮岛
-        │   │   ├── util/        # 时辰、节气节日、诗词、月历、排版、筛选、白话解读
+        │   │   ├── ui/          # 列表、详情、我的那一天、历史上的同龄人、趣味/我的、4 Fragment、自定义弹窗与悬浮岛
+        │   │   ├── util/        # 时辰、节气节日、诗词、朝代、同龄人、月历、排版、筛选、白话解读
         │   │   └── widget/      # 桌面小组件 Provider 与缓存
-        │   └── res/             # 布局、drawable-xhdpi、Adaptive Icon、SplashScreen、备份规则
-        └── test/                # 12 个本地单元测试类
+        │   └── res/             # 布局、drawable-xhdpi、4 阶小猫头像、Adaptive Icon、SplashScreen、备份规则
+        └── test/                # 15 个本地单元测试类
 ```
 
 ## 构建与测试
@@ -105,7 +108,7 @@ history_today-master/
    ```bash
    cd history_today-master
 
-   # 运行 12 个单元测试类并构建 Debug APK
+   # 运行全部 15 个单元测试类并构建 Debug APK
    ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
    # 构建 Release 包（启用 R8 混淆与资源压缩）
@@ -116,9 +119,13 @@ history_today-master/
    ```
 
 ## 变更记录（近期）
-- **时辰与弹窗 DataBinding 修复（`22b9b0e`）**：修复时辰卡片与晨报弹窗变量未绑定导致的 `hint` 兜底显示问题。
-- **晨报精确闹钟（`6267f74`）**：新增 `SCHEDULE_EXACT_ALARM` 与设置引导，升级高优先级通知渠道 `daily_morning_brief_v2`。
-- **小猫史官图标 & 启动屏（`fd2f294`）**：更换自适应桌面图标，清理旧拼贴图与默认绿机器人，新增宣纸底色无缝冷启动屏。
-- **P0/P2 工程规范整改（`22cb182`）**：抽离 Key 至 `BuildConfig`、开启 Release R8 混淆与资源压缩、隔离 `DEBUG` 日志、迁移 `TodayHistoryApp` 与 `drawable-xhdpi` 图标、补齐备份规则与无障碍描述、清理废弃文件。
+- **段位进度条对齐修复**：新增 `QuizProgressStore.overallRankProgress()`，将 4 阶里程碑（书童=0、秀才=10、翰林=20、太史令=40）等距映射到进度条，并替换默认 `LinearProgressIndicator` 消除末端红点。
+- **同龄人 & 朝代段位（`323246c`）**：新增「历史上的同龄人」页面与撕历海报、`趣味 · 朝代段位` 时间轴与 4 张独立小猫头像、交叉测试修复（弹窗回收、年龄年份一致性、`rememberSaveable` 与跨入口刷新）及 3 个新单元测试类。
+- **时辰与弹窗修复（`22b9b0e`）**：修复 `item_shichen_chip.xml` 与 `dialog_morning_brief.xml` 的 DataBinding 变量绑定。
+- **晨报精确闹钟（`6267f74`）**：接入 `SCHEDULE_EXACT_ALARM` 与设置引导，升级高优先级通知渠道 `daily_morning_brief_v2`。
+- **小猫史官图标 & 启动屏（`fd2f294`）**：更换自适应桌面图标，新增宣纸底色无缝冷启动屏。
+- **P0/P2 工程规范整改（`22cb182`）**：API Key 抽离至 `BuildConfig`、开启 Release R8 混淆与资源压缩、隔离 `DEBUG` 日志、补齐备份规则与无障碍描述。
 - **全面审计修复（`72e6b84`）**：修复 DataBinding 迁移错误及 10 个模块的生命周期、竞态、缓存、时区与边界问题。
-- **架构与核心功能**：单 Activity + 4 Fragment + Compose 悬浮宣纸岛（`cbd1146`）、节气节日/打卡/每日一签（`62b917e`）、离线缓存与重试（`e8eb048`）、撕历海报（`c0c6638`）、Compose 趣味问答（`9104ff0`）、筛选/收藏/我的那一天（`e968641`）、宣纸阅读详情页（`0db4260`）、十二时辰/小组件/晨报/自定义弹窗（`d2b1605`）。
+
+## 许可证
+本项目基于 MIT 许可证开源。
